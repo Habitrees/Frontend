@@ -3,7 +3,7 @@ import { Link, Navigate, useNavigate } from "react-router-dom";
 import { useForm } from "react-hook-form";
 import { PhoneNumberInput } from "../shared/components/PhoneNumberInput";
 import { AuthSubmitButton } from "../shared/components/AuthSubmitButton";
-import { validateIranianMobile } from "../shared/utils/phoneValidation";
+import { validateMobile } from "../shared/utils/phoneValidation";
 import { RegistrationFeedback, RegistrationSimulationNotice } from "./components/RegistrationFeedback";
 import { RegistrationLayout } from "./components/RegistrationLayout";
 import { useRegistration } from "./hooks/useRegistration";
@@ -54,7 +54,7 @@ export default function RegisterPhonePage() {
               aria-required="true"
               readOnly={loading}
               error={form.formState.errors.mobile?.message}
-              {...form.register("mobile", { validate: validateIranianMobile })}
+              {...form.register("mobile", { validate: validateMobile })}
             />
             <AuthSubmitButton loading={loading} variant="brand">ارسال کد تأیید</AuthSubmitButton>
             <RegistrationFeedback />

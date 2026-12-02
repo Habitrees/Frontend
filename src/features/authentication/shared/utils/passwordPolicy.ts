@@ -1,9 +1,11 @@
 export interface PasswordRequirement {
-  id: "minLength" | "letter" | "number";
+  id: "minLength" | "notNumeric";
   label: string;
   met: boolean;
 }
 
+// Django MinimumLengthValidator and NumericPasswordValidator. Common-password
+// and user-attribute similarity checks are authoritative on the backend.
 const passwordRuleDefinitions = [
   {
     id: "minLength",
@@ -11,30 +13,21 @@ const passwordRuleDefinitions = [
     test: (value: string) => Array.from(value).length >= 8,
   },
   {
-    id: "letter",
-    label: "حداقل یک حرف انگلیسی",
-    test: (value: string) => /[A-Za-z]/.test(value),
-  },
-  {
-    id: "number",
-    label: "حداقل یک عدد",
-    test: (value: string) => /[0-9۰-۹٠-٩]/.test(value),
+    id: "notNumeric",
+    label: "فقط عدد نباشد",
+    test: (value: string) => value.length > 0 && !/^\p{Nd}+$/u.test(value),
   },
 ] as const;
 
 export function getPasswordRequirements(value: string): PasswordRequirement[] {
   return passwordRuleDefinitions.map((rule) => ({
-    id: rule.id,
-    label: rule.label,
-    met: rule.test(value),
+    id: rule.id, label: rule.label, met: rule.test(value),
   }));
 }
 
 export function validatePassword(value: string, fieldLabel = "رمز عبور"): true | string {
   if (!value) return `${fieldLabel} را وارد کن.`;
-
-  const missing = getPasswordRequirements(value).filter((requirement) => !requirement.met);
-  if (missing.length === 0) return true;
-
-  return `${fieldLabel} باید ${missing.map((requirement) => requirement.label).join("، ")} را داشته باشد.`;
+  if (Array.from(value).length < 8) return `${fieldLabel} باید حداقل ۸ کاراکتر داشته باشد.`;
+  if (/^\p{Nd}+$/u.test(value)) return `${fieldLabel} نباید فقط عدد باشد.`;
+  return true;
 }

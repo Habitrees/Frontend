@@ -1,5 +1,5 @@
 import axios, { type AxiosInstance } from "axios";
-import { api } from "../../../../shared/api/axios";
+import { api, csrfPost, beginSessionChange, endSessionChange, setAccessToken } from "../../../../shared/api/axios";
 import type {
   CompleteRegistrationInput, RegistrationChallenge, RegistrationResult,
   RegistrationService, RegistrationUser, RequestRegistrationCodeInput,
@@ -43,6 +43,7 @@ function toRegistrationError(error: unknown, operation: Operation): Registration
   if (!axios.isAxiosError(error)) return new RegistrationError("درخواست انجام نشد. لطفاً دوباره تلاش کن.");
   const status = error.response?.status;
   if (!error.response) return new RegistrationError("ارتباط با بک‌اند برقرار نشد. اتصال سرور یا تنظیمات API را بررسی کن.");
+  if (status === 403 && operation === "complete") return new RegistrationError("بررسی امنیتی ثبت‌نام انجام نشد. دوباره تلاش کن.");
   if (status === 401 || status === 403) return new RegistrationError("دسترسی به سرویس ثبت‌نام مجاز نیست. لطفاً با پشتیبانی تماس بگیر.");
   if (status === 404) return new RegistrationError("سرویس ثبت‌نام پیدا نشد. آدرس API را بررسی کن.");
   if (status === 429) return new RegistrationError(
@@ -64,6 +65,8 @@ function toRegistrationError(error: unknown, operation: Operation): Registration
       if ("username" in body) return new RegistrationError("شناسه کاربری معتبر نیست یا قبلاً انتخاب شده است.");
       if ("confirm_password" in body) return new RegistrationError("تکرار رمز عبور با رمز انتخابی یکسان نیست.");
       if ("password" in body) return new RegistrationError("رمز انتخابی مورد تأیید بک‌اند نیست؛ رمز قوی‌تری انتخاب کن.");
+      if ("full_name" in body) return new RegistrationError("نام و نام خانوادگی معتبر نیست.");
+      if ("terms_accepted" in body) return new RegistrationError("پذیرش قوانین برای ثبت‌نام الزامی است.");
     }
     return new RegistrationError("اطلاعات ثبت‌نام پذیرفته نشد. موارد واردشده را بررسی کن.");
   }
@@ -76,7 +79,7 @@ function getBrowserTimeZone(): string {
 }
 
 function mapRegistrationUser(response: RegisterSuccessResponse): RegistrationUser {
-  const { user } = response;
+  const user = response?.user;
   if (!user || typeof user.id !== "number" || typeof user.phone !== "string"
       || typeof user.username !== "string" || typeof user.full_name !== "string") {
     throw new RegistrationError("پاسخ ثبت‌نام از سرور معتبر نیست. لطفاً با پشتیبانی تماس بگیر.");
@@ -88,7 +91,7 @@ const backendRegistrationAdapter: RegistrationAdapter = {
   async requestCode(client, input) {
     try {
       const { data } = await client.post<SendOtpResponse>("/auth/register/send-otp/", { phone: input.mobile });
-      if (!data || !Number.isFinite(data.expires_in) || !Number.isFinite(data.resend_after)) {
+      if (!data || !Number.isFinite(data.expires_in) || !Number.isFinite(data.resend_after) || data.expires_in <= 0 || data.resend_after < 0) {
         throw new RegistrationError("پاسخ زمان‌بندی کد از بک‌اند معتبر نیست.");
       }
       return { expiresIn: data.expires_in, resendAfter: data.resend_after };
@@ -100,15 +103,16 @@ const backendRegistrationAdapter: RegistrationAdapter = {
         phone: input.mobile, code: input.code,
       });
       if (!data || typeof data.registration_token !== "string" || !data.registration_token
-          || typeof data.expires_in !== "number") {
+          || !Number.isFinite(data.expires_in) || data.expires_in <= 0) {
         throw new RegistrationError("پاسخ تأیید کد از سرور معتبر نیست.");
       }
       return { registrationToken: data.registration_token, expiresIn: data.expires_in };
     } catch (error) { throw toRegistrationError(error, "verify"); }
   },
   async completeRegistration(client, input) {
+    await beginSessionChange();
     try {
-      const { data } = await client.post<RegisterSuccessResponse>("/auth/register/complete/", {
+      const { data } = await csrfPost<RegisterSuccessResponse>(client, "/auth/register/complete/", {
         registration_token: input.registrationToken,
         username: input.username,
         full_name: input.fullName,
@@ -118,10 +122,14 @@ const backendRegistrationAdapter: RegistrationAdapter = {
         locale: "fa-IR",
         terms_accepted: input.termsAccepted,
       });
-      // Backend sets the HttpOnly refresh cookie. JSON access token is intentionally
-      // not retained here because the current UI redirects the user to Login.
-      return { user: mapRegistrationUser(data) };
+      const user = mapRegistrationUser(data);
+      if (typeof data.access !== "string" || !data.access) {
+        throw new RegistrationError("پاسخ توکن ثبت‌نام از بک‌اند معتبر نیست.");
+      }
+      setAccessToken(data.access);
+      return { user };
     } catch (error) { throw toRegistrationError(error, "complete"); }
+    finally { endSessionChange(); }
   },
 };
 

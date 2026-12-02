@@ -1,5 +1,5 @@
 import axios, { type AxiosInstance } from "axios";
-import { api } from "../../../../shared/api/axios";
+import { api, beginSessionChange, endSessionChange } from "../../../../shared/api/axios";
 import type {
   PasswordRecoveryService,
   RecoveryChallenge,
@@ -144,6 +144,7 @@ const backendPasswordRecoveryAdapter: PasswordRecoveryAdapter = {
       throw new PasswordRecoveryError("مهلت تغییر رمز تمام شده است. فرایند بازیابی را دوباره شروع کن.");
     }
 
+    await beginSessionChange();
     try {
       await client.post<ConfirmResetResponse>(
         "/auth/password-reset/confirm/",
@@ -155,6 +156,8 @@ const backendPasswordRecoveryAdapter: PasswordRecoveryAdapter = {
       );
     } catch (error) {
       throw toRecoveryError(error, "confirm");
+    } finally {
+      endSessionChange();
     }
   },
 };

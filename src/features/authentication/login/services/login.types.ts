@@ -1,6 +1,6 @@
 export interface LoginCredentials { mobile: string; password: string; }
 
-/** UI-only preference; the backend does not yet expose session duration controls. */
+/** Maps to Django remember_me; the server controls cookie and JWT expiration. */
 export interface LoginOptions { rememberMe: boolean; }
 
 export interface AuthenticatedUser {

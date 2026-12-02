@@ -1,6 +1,12 @@
 import { test, expect } from "@playwright/test";
 import type { Page } from "@playwright/test";
 
+const csrfToken = "mock-csrf-token-for-test-only";
+
+test.beforeEach(async ({ page }) => {
+  await page.route("**/api/auth/csrf/", (route) => route.fulfill({ status: 200, json: { csrfToken } }));
+});
+
 const simulated = process.env.VITE_ENABLE_AUTH_REGISTRATION_MOCK === "true";
 
 async function completeDetails(page: Page) {
@@ -18,9 +24,15 @@ test("registration verifies OTP before details and sends only a registration tok
   const sendBodies: unknown[] = [];
   const verifyBodies: unknown[] = [];
   const completeBodies: Array<Record<string, unknown>> = [];
+  const csrfHeaders: Array<string | null> = [];
 
   await page.route("**/api/auth/register/send-otp/", async (route) => {
-    sendBodies.push(route.request().postDataJSON());
+    const body = route.request().postDataJSON();
+    sendBodies.push(body);
+    if (body.phone === "123") {
+      await route.fulfill({ status: 400, json: { phone: ["Invalid phone number."] } });
+      return;
+    }
     await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ detail: "sent", expires_in: 300, resend_after: 60 }) });
   });
   await page.route("**/api/auth/register/verify-otp/", async (route) => {
@@ -29,6 +41,7 @@ test("registration verifies OTP before details and sends only a registration tok
   });
   await page.route("**/api/auth/register/complete/", async (route) => {
     completeBodies.push(route.request().postDataJSON() as Record<string, unknown>);
+    csrfHeaders.push(await route.request().headerValue("x-csrftoken"));
     await route.fulfill({ status: 201, contentType: "application/json", body: JSON.stringify({
       detail: "ok", user: { id: 17, phone: "+989123456789", username: "habitree123", full_name: "کاربر آزمایشی" },
       access: "access-token-not-stored",
@@ -42,12 +55,12 @@ test("registration verifies OTP before details and sends only a registration tok
   await phone.fill("123");
   await page.getByRole("button", { name: "ارسال کد تأیید" }).click();
   await expect(page.getByRole("alert")).toContainText("شماره موبایل معتبر نیست");
-  expect(sendBodies).toEqual([]);
+  expect(sendBodies).toEqual([{ phone: "123" }]);
 
   await phone.fill("۰۹۱۲۳۴۵۶۷۸۹");
   await page.getByRole("button", { name: "ارسال کد تأیید" }).click();
   await expect(page).toHaveURL(/\/register\/verify-code$/);
-  expect(sendBodies).toEqual([{ phone: "09123456789" }]);
+  expect(sendBodies).toEqual([{ phone: "123" }, { phone: "09123456789" }]);
   expect(verifyBodies).toEqual([]);
 
   const otpInput = page.getByRole("textbox", { name: "رقم 1 کد پیامکی" });
@@ -60,8 +73,8 @@ test("registration verifies OTP before details and sends only a registration tok
 
   await completeDetails(page);
   await page.getByRole("button", { name: "ساخت حساب کاربری" }).click();
-  await expect(page).toHaveURL(/\/login$/);
-  await expect(page.getByRole("status")).toHaveText("ثبت‌نام با موفقیت انجام شد؛ حالا وارد حساب کاربری‌ات شو.");
+  await expect(page).toHaveURL(/\/$/);
+  expect(csrfHeaders).toEqual([csrfToken]);
   expect(completeBodies).toHaveLength(1);
   expect(completeBodies[0]).toMatchObject({
     registration_token: "signed-registration-proof",
@@ -124,7 +137,7 @@ test("wrong OTP never reaches details; retry succeeds only after server approval
   await expect(page).toHaveURL(/\/register\/details$/);
   await completeDetails(page);
   await page.getByRole("button", { name: "ساخت حساب کاربری" }).click();
-  await expect(page).toHaveURL(/\/login$/);
+  await expect(page).toHaveURL(/\/$/);
   expect(otpAttempt).toBe(2);
   expect(completed).toHaveLength(1);
 });

@@ -28,6 +28,7 @@ export default function RegisterDetailsPage() {
   const usernameId = useId();
   const passwordId = useId();
   const confirmPasswordId = useId();
+  const termsErrorId = useId();
   const registration = useRegistration();
   const navigate = useNavigate();
   const loading = registration.request.status === "loading";
@@ -56,14 +57,13 @@ export default function RegisterDetailsPage() {
       termsAccepted: acceptTerms,
     })) {
       form.reset();
-      navigate("/login", {
-        replace: true,
-        state: {
-          registrationNotice: registration.simulated
-            ? "حالت آزمایشی تمام شد؛ حساب کاربری واقعی ساخته نشد."
-            : "ثبت‌نام با موفقیت انجام شد؛ حالا وارد حساب کاربری‌ات شو.",
-        },
-      });
+      if (registration.simulated) {
+        navigate("/login", { replace: true, state: {
+          registrationNotice: "حالت آزمایشی تمام شد؛ حساب کاربری واقعی ساخته نشد.",
+        } });
+      } else {
+        navigate("/", { replace: true });
+      }
     }
   });
 
@@ -118,7 +118,6 @@ export default function RegisterDetailsPage() {
                 placeholder="شناسه کاربری رو برای خودت بنویس"
                 autoComplete="username"
                 dir="ltr"
-                maxLength={30}
                 spellCheck={false}
                 aria-describedby={`${usernameId}-hint`}
                 icon={<AtSign size={19} strokeWidth={1.7} />}
@@ -127,7 +126,7 @@ export default function RegisterDetailsPage() {
                 error={form.formState.errors.username?.message}
                 {...form.register("username", { validate: validateRegistrationUsername })}
               />
-              <p id={`${usernameId}-hint`} className="mt-1 text-fine text-login-muted">شناسه کاربری شامل حروف انگلیسی و اعداد است</p>
+              <p id={`${usernameId}-hint`} className="mt-1 text-fine text-login-muted">شناسه کاربری باید بین ۳ تا ۳۰ کاراکتر باشد</p>
             </div>
 
             <div>
@@ -170,18 +169,20 @@ export default function RegisterDetailsPage() {
                 type="checkbox"
                 className="peer sr-only"
                 disabled={loading}
+                aria-required="true"
                 aria-invalid={Boolean(form.formState.errors.acceptTerms)}
+                aria-describedby={form.formState.errors.acceptTerms ? termsErrorId : undefined}
                 {...form.register("acceptTerms", {
                   validate: (accepted) => accepted || "برای ساخت حساب، پذیرش قوانین ضروری است.",
                 })}
               />
-              <span aria-hidden="true" className="flex size-[18px] shrink-0 items-center justify-center rounded-[5px] border border-input-border bg-input-surface text-on-primary peer-checked:border-sage-dark peer-checked:bg-sage-dark peer-focus-visible:outline-2 peer-focus-visible:outline-offset-4 peer-focus-visible:outline-login-primary">
+              <span aria-hidden="true" className="flex size-[18px] shrink-0 items-center justify-center rounded-[5px] border border-input-border bg-input-surface text-on-primary peer-checked:border-sage-dark peer-checked:bg-sage-dark peer-focus-visible:outline-2 peer-focus-visible:outline-offset-4 peer-focus-visible:outline-login-primary [&>svg]:invisible peer-checked:[&>svg]:visible">
                 <Check size={13} strokeWidth={2.5} />
               </span>
               <span>با قوانین habitree و حریم خصوصی موافقم.</span>
             </label>
             {form.formState.errors.acceptTerms?.message && (
-              <p role="alert" className="mt-1 text-caption text-feedback-error">
+              <p id={termsErrorId} role="alert" className="mt-1 text-caption text-feedback-error">
                 {form.formState.errors.acceptTerms.message}
               </p>
             )}

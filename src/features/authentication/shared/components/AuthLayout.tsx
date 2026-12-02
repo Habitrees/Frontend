@@ -23,11 +23,11 @@ export function AuthLayout({
   return (
     <main className="login-shell bg-background font-sans" dir="ltr">
       <title>{title}</title>
-      <BotanicalWelcome {...welcome} />
       <section className="login-area" dir="rtl" aria-label={label}>
         <AuthHeader variant={headerVariant} />
         <div className={`login-form-slot${recovery ? " recovery-form-slot" : ""}`}>{children}</div>
       </section>
+      <BotanicalWelcome {...welcome} />
     </main>
   );
 }

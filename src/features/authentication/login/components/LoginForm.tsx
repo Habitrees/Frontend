@@ -1,15 +1,15 @@
-import { useId } from "react";
+import { Check } from "lucide-react";
 import { Link } from "react-router-dom";
 import { PhoneNumberInput } from "../../shared/components/PhoneNumberInput";
 import { PasswordInput } from "../../shared/components/PasswordInput";
 import { AuthSubmitButton } from "../../shared/components/AuthSubmitButton";
 import { RegistrationPrompt } from "../../shared/components/RegistrationPrompt";
-import { validateIranianMobile } from "../../shared/utils/phoneValidation";
+import { validateMobile } from "../../shared/utils/phoneValidation";
 import { useLogin } from "../hooks/useLogin";
 
 export function LoginForm() {
-  const mobileId = useId();
-  const passwordId = useId();
+  const mobileId = "login-mobile";
+  const passwordId = "login-password";
   const { form, state, submit, clearFeedback } = useLogin();
   const loading = state.status === "loading";
 
@@ -28,7 +28,7 @@ export function LoginForm() {
           aria-required="true"
           error={form.formState.errors.mobile?.message}
           readOnly={loading}
-          {...form.register("mobile", { validate: validateIranianMobile })}
+          {...form.register("mobile", { validate: validateMobile })}
         />
         <PasswordInput
           id={passwordId}
@@ -41,10 +41,10 @@ export function LoginForm() {
           {...form.register("password", { required: "رمز عبور را وارد کن." })}
         />
         <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 text-caption">
-          <label className="relative flex min-h-6 cursor-not-allowed items-center gap-2 text-login-muted" title="مدت اعتبار ورود در حال حاضر توسط سرور تعیین می‌شود.">
-            <input type="checkbox" name="rememberMe" className="peer sr-only" defaultChecked={false} disabled />
-            <span aria-hidden="true" className="flex size-[18px] shrink-0 items-center justify-center rounded-[5px] border border-input-border bg-input-surface text-on-primary peer-checked:border-login-primary peer-checked:bg-login-primary peer-focus-visible:outline-2 peer-focus-visible:outline-offset-4 peer-focus-visible:outline-login-primary" />
-            مرا به خاطر بسپار (به‌زودی)
+          <label className="relative flex min-h-6 cursor-pointer items-center gap-2 text-login-muted">
+            <input type="checkbox" className="peer sr-only" disabled={loading} {...form.register("rememberMe")} />
+            <span aria-hidden="true" className="flex size-[18px] shrink-0 items-center justify-center rounded-[5px] border border-input-border bg-input-surface text-on-primary peer-checked:border-login-primary peer-checked:bg-login-primary peer-focus-visible:outline-2 peer-focus-visible:outline-offset-4 peer-focus-visible:outline-login-primary peer-disabled:opacity-70 [&>svg]:invisible peer-checked:[&>svg]:visible"><Check size={13} strokeWidth={2.5} /></span>
+            مرا به خاطر بسپار
           </label>
           <Link className="min-h-6 font-semibold text-login-primary underline underline-offset-4 hover:text-sage-dark" to="/forgot-password">رمزت رو فراموش کردی؟</Link>
         </div>

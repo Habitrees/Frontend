@@ -5,7 +5,7 @@ import { AuthLayout } from "../shared/components/AuthLayout";
 import { PhoneNumberInput } from "../shared/components/PhoneNumberInput";
 import { AuthSubmitButton } from "../shared/components/AuthSubmitButton";
 import { RegistrationPrompt } from "../shared/components/RegistrationPrompt";
-import { validateIranianMobile } from "../shared/utils/phoneValidation";
+import { validateMobile } from "../shared/utils/phoneValidation";
 import { RecoveryFeedback, RecoverySimulationNotice } from "./components/RecoveryFeedback";
 import { usePasswordRecovery } from "./hooks/usePasswordRecovery";
 import type { RequestResetCodeInput } from "./services/recovery.types";
@@ -33,7 +33,7 @@ export default function ForgotPasswordPage() {
             aria-required="true"
             readOnly={loading}
             error={form.formState.errors.mobile?.message}
-            {...form.register("mobile", { validate: validateIranianMobile })}
+            {...form.register("mobile", { validate: validateMobile })}
           />
           <div className="mt-8.5">
             <AuthSubmitButton loading={loading}>دریافت کد ورود پیامکی</AuthSubmitButton>

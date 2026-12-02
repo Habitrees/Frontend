@@ -1,5 +1,5 @@
 import axios, { type AxiosInstance } from "axios";
-import { api, setAccessToken } from "../../../../shared/api/axios";
+import { api, beginSessionChange, csrfPost, endSessionChange, setAccessToken } from "../../../../shared/api/axios";
 import type { AuthenticationResult, AuthenticationService, LoginCredentials, LoginOptions } from "./login.types";
 
 export class LoginError extends Error {
@@ -20,25 +20,26 @@ function toLoginError(error: unknown): LoginError {
   if (error instanceof LoginError) return error;
   if (!axios.isAxiosError(error)) return new LoginError("ورود انجام نشد. لطفاً دوباره تلاش کن.");
   if (!error.response) return new LoginError("اتصال با بک‌اند برقرار نشد. سرور یا تنظیمات API را بررسی کن.");
+  if (error.response.status === 400 && error.response.data && typeof error.response.data === "object" && "phone" in error.response.data) {
+    return new LoginError("شماره موبایل معتبر نیست.");
+  }
   if (error.response.status === 400 || error.response.status === 401) {
     return new LoginError("شماره موبایل یا رمز عبور صحیح نیست.");
   }
   if (error.response.status === 429) return new LoginError("تعداد تلاش‌های ورود بیش از حد مجاز است. کمی بعد دوباره تلاش کن.");
-  if (error.response.status === 403) return new LoginError("اجازه ورود به این حساب وجود ندارد.");
+  if (error.response.status === 403) return new LoginError("بررسی امنیتی درخواست ورود انجام نشد. دوباره تلاش کن.");
   if (error.response.status === 404) return new LoginError("مسیر API ورود پیدا نشد؛ تنظیمات سرور را بررسی کن.");
   return new LoginError("ورود انجام نشد. لطفاً دوباره تلاش کن.");
 }
 
 const backendLoginAdapter: LoginAdapter = async (client, credentials, options) => {
-  // "Remember me" must not store JWTs in LocalStorage/SessionStorage.
-  // Cookie lifetime is currently owned by Django, not by this UI preference.
-  void options;
-  // A new login attempt must not silently reuse an old in-memory account.
-  setAccessToken(null);
+  // The backend owns session lifetime and sets the HttpOnly refresh cookie.
+  await beginSessionChange();
   try {
-    const { data } = await client.post<LoginSuccessResponse>("/auth/login/", {
+    const { data } = await csrfPost<LoginSuccessResponse>(client, "/auth/login/", {
       phone: credentials.mobile,
       password: credentials.password,
+      remember_me: options.rememberMe,
     });
     const user = data?.user;
     if (!user || typeof user.id !== "number" || typeof user.phone !== "string"
@@ -51,6 +52,7 @@ const backendLoginAdapter: LoginAdapter = async (client, credentials, options) =
     setAccessToken(data.access);
     return { user: { id: user.id, phone: user.phone, username: user.username, fullName: user.full_name } };
   } catch (error) { throw toLoginError(error); }
+  finally { endSessionChange(); }
 };
 
 export function createAuthenticationService(adapter: LoginAdapter = backendLoginAdapter): AuthenticationService {

@@ -1,9 +1,12 @@
 import { useRef, useState } from "react";
 import type { FormEvent } from "react";
 import { useForm } from "react-hook-form";
+import { useNavigate } from "react-router-dom";
 import { normalizePhone } from "../../../../shared/utils/phone";
 import { authenticationService, LoginError } from "../services/login.service";
 import type { AuthenticationResult, AuthenticationService, LoginCredentials } from "../services/login.types";
+
+type LoginFields = LoginCredentials & { rememberMe: boolean };
 
 type LoginState =
   | { status: "idle" }
@@ -12,8 +15,9 @@ type LoginState =
   | { status: "success"; result: AuthenticationResult };
 
 export function useLogin(service: AuthenticationService = authenticationService) {
-  const form = useForm<LoginCredentials>({
-    defaultValues: { mobile: "", password: "" },
+  const navigate = useNavigate();
+  const form = useForm<LoginFields>({
+    defaultValues: { mobile: "", password: "", rememberMe: false },
     mode: "onSubmit",
     reValidateMode: "onChange",
   });
@@ -27,10 +31,13 @@ export function useLogin(service: AuthenticationService = authenticationService)
       setState({ status: "loading" });
       try {
         const result = await service.login(
-          { ...values, mobile: normalizePhone(values.mobile) },
-          { rememberMe: false },
+          { mobile: normalizePhone(values.mobile), password: values.password },
+          { rememberMe: values.rememberMe },
         );
         setState({ status: "success", result });
+        // Leave credentials in the form until navigation unmounts it,
+        // so the browser password manager can recognize a successful login.
+        navigate("/", { replace: true });
       } catch (error: unknown) {
         setState({
           status: "error",

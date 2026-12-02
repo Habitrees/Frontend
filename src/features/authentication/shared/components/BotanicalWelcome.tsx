@@ -22,7 +22,7 @@ export function BotanicalWelcome({
   const copyClass = registration ? "text-registration-panel-copy" : "text-botanical-copy";
 
   return (
-    <aside className={`botanical-panel ${panelClass} hidden flex-col items-center overflow-hidden rounded-[28px] pb-9 text-center lg:flex`} dir="rtl" aria-labelledby="botanical-heading">
+    <aside className={`botanical-panel ${panelClass} order-first hidden flex-col items-center overflow-hidden rounded-[28px] pb-9 text-center lg:flex`} dir="rtl" aria-labelledby="botanical-heading">
       <div className="botanical-copy-block w-full px-6">
         <h2 id="botanical-heading" className={`text-login-heading font-extrabold ${headingClass} xl:text-panel-heading`}>
           {heading}

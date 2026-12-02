@@ -31,6 +31,7 @@ export function PasswordRequirements({ password, id }: PasswordRequirementsProps
           <span>{requirement.label}</span>
         </li>
       ))}
+      <li className="text-login-muted">غیررایج و غیرمشابه اطلاعات حساب (بررسی سرور)</li>
     </ul>
   );
 }
