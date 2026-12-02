@@ -1,0 +1,35 @@
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="78" height="78" viewBox="0 0 78 78" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="Habit plant">
+<circle id="Pollen" cx="57" cy="34.2" r="3" fill="#EACB80"/>
+<circle id="Second bloom" cx="57.3" cy="34.5" r="7.5" fill="#DAB2C4"/>
+<rect id="Flower stem" x="55.8" y="38.4" width="1.8" height="28.8" fill="#526F60"/>
+<g id="Open flower">
+<circle id="Pollen_2" cx="39.9" cy="19.5" r="5.1" fill="#EACB80"/>
+<circle id="Petal" cx="44.4" cy="11.7058" r="6.3" fill="#DAB2C4"/>
+<circle id="Petal_2" cx="35.4" cy="11.7058" r="6.3" fill="#DAB2C4"/>
+<circle id="Petal_3" cx="30.9" cy="19.5" r="6.3" fill="#DAB2C4"/>
+<circle id="Petal_4" cx="35.4" cy="27.2942" r="6.3" fill="#DAB2C4"/>
+<circle id="Petal_5" cx="44.4" cy="27.2942" r="6.3" fill="#DAB2C4"/>
+<circle id="Petal_6" cx="48.9" cy="19.5" r="6.3" fill="#DAB2C4"/>
+</g>
+<g id="Leaf pair">
+<ellipse id="Leaf" cx="50.2442" cy="33.5971" rx="9" ry="4.5" transform="rotate(-30 50.2442 33.5971)" fill="#8FA99B"/>
+<ellipse id="Leaf_2" cx="22.0468" cy="34.8584" rx="8.7" ry="4.5" transform="rotate(26 22.0468 34.8584)" fill="#8FA99B"/>
+</g>
+<g id="Leaf pair_2">
+<ellipse id="Leaf_3" cx="50.7638" cy="44.0971" rx="9.6" ry="4.5" transform="rotate(-30 50.7638 44.0971)" fill="#8FA99B"/>
+<ellipse id="Leaf_4" cx="22.5861" cy="45.9214" rx="9.3" ry="4.5" transform="rotate(26 22.5861 45.9214)" fill="#526F60"/>
+</g>
+<g id="Leaf pair_3">
+<ellipse id="Leaf_5" cx="51.2835" cy="54.5971" rx="10.2" ry="4.5" transform="rotate(-30 51.2835 54.5971)" fill="#8FA99B"/>
+<ellipse id="Leaf_6" cx="23.1254" cy="56.9844" rx="9.9" ry="4.5" transform="rotate(26 23.1254 56.9844)" fill="#8FA99B"/>
+</g>
+<g id="Leaf pair_4">
+<ellipse id="Leaf_7" cx="51.8031" cy="65.0971" rx="10.8" ry="4.5" transform="rotate(-30 51.8031 65.0971)" fill="#8FA99B"/>
+<ellipse id="Leaf_8" cx="23.6647" cy="68.0475" rx="10.5" ry="4.5" transform="rotate(26 23.6647 68.0475)" fill="#526F60"/>
+</g>
+<rect id="Stem" x="37.8" y="15" width="2.4" height="53.4" rx="1.2" fill="#526F60"/>
+<ellipse id="Moss" cx="39.6" cy="69.3" rx="28.2" ry="3.3" fill="#BDD1AC"/>
+<ellipse id="Soil bed" cx="39" cy="72" rx="31.8" ry="4.8" fill="#B39278"/>
+</g>
+</svg>
