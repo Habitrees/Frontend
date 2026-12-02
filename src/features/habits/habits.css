@@ -306,3 +306,8 @@
 }
 
 .habits-page .habit-menu-message { margin: 0; padding: 8px; font-size: 12px; line-height: 1.7; color: var(--habits-ink); }
+
+/* The API supplies species and growth stage, not image assets. */
+.habits-page .habit-plant-placeholder { display: grid; place-items: center; color: var(--brand); }
+.habits-page .habit-plant-placeholder svg { width: 65%; height: 65%; }
+.habits-page .habit-check:disabled, .habits-page .habit-menu-trigger:disabled { cursor: not-allowed; }

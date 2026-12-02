@@ -1,86 +1,109 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
-import type { Habit, RecordHabitInput, UpdateHabitInput } from '../types';
-import type { HabitsRepository } from '../services/habitsRepository';
+import { useEffect, useRef, useState } from 'react';
+import axios from 'axios';
+import type { HabitsListRepository, HabitsListResult, HabitsQuery } from '../services/habitsRepository';
+import type { HabitCardData } from '../services/habitsMapper';
 
-/** Presentation state only. Business calculations belong to the repository / Django. */
-export function useHabits(repository: HabitsRepository) {
-  const [habits, setHabits] = useState<Habit[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-  const [deletingId, setDeletingId] = useState<string | null>(null);
-  const [updatingId, setUpdatingId] = useState<string | null>(null);
-  const [recordingId, setRecordingId] = useState<string | null>(null);
-  const requestId = useRef(0);
+function errorMessage(error: unknown): string {
+  if (axios.isAxiosError(error)) {
+    if (!error.response) return 'ارتباط با سرور برقرار نشد. اجرای بک‌اند و تنظیمات اتصال را بررسی کن.';
+    if (error.response.status === 401) return 'برای مشاهده عادت‌ها ابتدا وارد حساب کاربری شو.';
+    if (error.response.status === 403) return 'دسترسی یا اعتبار نشست تأیید نشد. تنظیمات احراز هویت و CSRF را بررسی کن.';
+    if (error.response.status === 404) return 'مسیر API عادت‌ها پیدا نشد.';
+  }
+  return 'دریافت عادت‌ها با خطا مواجه شد.';
+}
+function logErrorMessage(error: unknown): string {
+  if (axios.isAxiosError(error)) {
+    const status = error.response?.status;
+    if (!status || status >= 500) return 'نتیجه ثبت عملکرد مشخص نیست. ابتدا فهرست را دوباره دریافت کن.';
+    if (status === 401 || status === 403) return 'نشست یا دسترسی تأیید نشد. دوباره وارد حساب شو و فهرست را تازه کن.';
+    if (status === 400) return 'بک‌اند ثبت یا لغو عملکرد را برای این تاریخ نپذیرفت. فهرست را دوباره دریافت کن.';
+    if (status === 404) return 'عادت یا مسیر ثبت عملکرد پیدا نشد. فهرست را تازه کن.';
+  }
+  return 'عملیات ثبت عملکرد تأیید نشد. ابتدا فهرست را دوباره دریافت کن.';
+}
 
-  const fetchHabits = useCallback(async (id: number, signal?: AbortSignal) => {
-    try {
-      const result = await repository.getHabits(signal);
-      if (id === requestId.current) { setHabits(result); setError(null); }
-    } catch {
-      if (id === requestId.current) setError('دریافت عادت‌ها با خطا مواجه شد.');
-    } finally {
-      if (id === requestId.current) setLoading(false);
-    }
-  }, [repository]);
+interface ListState {
+  key: string;
+  attempt: number;
+  result: HabitsListResult | null;
+  error: string | null;
+}
 
+export function useHabits(repository: HabitsListRepository, { filter, ordering }: HabitsQuery) {
+  const [attempt, setAttempt] = useState(0);
+  const mutationLock = useRef(false);
+  const [writingId, setWritingId] = useState<string | null>(null);
+  const [refreshHabitId, setRefreshHabitId] = useState<string | null>(null);
+  const [mutationError, setMutationError] = useState<string | null>(null);
+  // Only a different filter/order changes the identity of the list. A re-fetch
+  // after a check-in must not unmount the existing keyed cards.
+  const key = `${filter}:${ordering}`;
+  const [state, setState] = useState<ListState | null>(null);
   useEffect(() => {
     const controller = new AbortController();
-    const id = ++requestId.current;
-    void fetchHabits(id, controller.signal);
-    return () => { controller.abort(); requestId.current += 1; };
-  }, [fetchHabits]);
+    void repository.getHabits({ filter, ordering }, controller.signal).then(result => {
+      if (!controller.signal.aborted) setState({ key, attempt, result, error: null });
+    }).catch((error: unknown) => {
+      if (controller.signal.aborted) return;
+      const unauthorized = axios.isAxiosError(error) &&
+        (error.response?.status === 401 || error.response?.status === 403);
+      setState(previous => ({
+        key, attempt,
+        // Keep the last confirmed list on a transient error, but not after
+        // access is denied. Disable mutations until a fresh GET succeeds.
+        result: !unauthorized && previous?.key === key ? previous.result : null,
+        error: errorMessage(error),
+      }));
+    });
+    return () => controller.abort();
+  }, [repository, filter, ordering, key, attempt]);
 
-  const reload = useCallback(async () => {
-    const id = ++requestId.current;
-    setLoading(true);
-    setError(null);
-    await fetchHabits(id);
-  }, [fetchHabits]);
+  const current = state?.key === key ? state : null;
+  const pending = current === null || current.attempt !== attempt;
+  const loading = pending && !current?.result;
+  const refreshing = pending && !!current?.result;
+  const busyHabitId = writingId ?? (pending ? refreshHabitId : null);
+  const error = pending ? null : current?.error ?? null;
+  const actionsDisabled = busyHabitId !== null || pending || !!error || !!mutationError;
 
-  const record = useCallback(async (habitId: string, input: RecordHabitInput): Promise<boolean> => {
-    setRecordingId(habitId);
-    setError(null);
+  function reload() {
+    if (mutationLock.current) return;
+    setMutationError(null);
+    setRefreshHabitId(null);
+    setAttempt(value => value + 1);
+  }
+
+  async function toggleToday(habit: HabitCardData): Promise<HabitCardData | null> {
+    const canChange = habit.today.due && (habit.status === 'active' ||
+      (habit.status === 'completed' && habit.today.hasLog));
+    if (mutationLock.current || actionsDisabled || !current?.result || !canChange) return null;
+
+    mutationLock.current = true;
+    setWritingId(habit.id);
+    setMutationError(null);
     try {
-      const updated = await repository.recordHabit(habitId, input);
-      setHabits((items) => items.map((item) => item.id === habitId ? updated : item));
-      return true;
-    } catch {
-      setError('ثبت عملکرد انجام نشد. دوباره تلاش کن.');
-      return false;
+      // Do not overwrite an existing (including unsuccessful) measurement.
+      const updated = habit.today.hasLog
+        ? await repository.undoToday(habit.id, habit.today.date)
+        : await repository.recordToday(habit.id, habit.today.date);
+      // Keep the last server-confirmed list mounted until the new full list
+      // arrives. Counts, progress, streak and sorting are updated together.
+      setRefreshHabitId(habit.id);
+      setAttempt(value => value + 1);
+      return updated;
+    } catch (error: unknown) {
+      setMutationError(logErrorMessage(error));
+      return null;
     } finally {
-      setRecordingId(null);
+      mutationLock.current = false;
+      setWritingId(null);
     }
-  }, [repository]);
+  }
 
-  const remove = useCallback(async (habitId: string): Promise<boolean> => {
-    setDeletingId(habitId);
-    setError(null);
-    try {
-      await repository.deleteHabit(habitId);
-      setHabits((items) => items.filter((item) => item.id !== habitId));
-      return true;
-    } catch {
-      setError('حذف عادت انجام نشد. دوباره تلاش کن.');
-      return false;
-    } finally {
-      setDeletingId(null);
-    }
-  }, [repository]);
-
-  const update = useCallback(async (habitId: string, input: UpdateHabitInput): Promise<boolean> => {
-    setUpdatingId(habitId);
-    setError(null);
-    try {
-      const updated = await repository.updateHabit(habitId, input);
-      setHabits((items) => items.map((item) => item.id === habitId ? updated : item));
-      return true;
-    } catch {
-      setError('ویرایش عادت انجام نشد. دوباره تلاش کن.');
-      return false;
-    } finally {
-      setUpdatingId(null);
-    }
-  }, [repository]);
-
-  return { habits, loading, error, deletingId, updatingId, recordingId, reload, record, remove, update };
+  return {
+    habits: current?.result?.habits ?? [], counts: current?.result?.counts ?? null,
+    hasData: !!current?.result, loading, refreshing, error, reload,
+    busyHabitId, actionsDisabled, mutationError, toggleToday,
+  };
 }

@@ -6,6 +6,8 @@ import { decorativeAssets } from './habitAssets';
 const SORT_OPTIONS: ReadonlyArray<{ value: HabitSort; label: string }> = [
   { value: 'newest', label: 'جدیدترین' },
   { value: 'oldest', label: 'قدیمی‌ترین' },
+  { value: 'progress', label: 'بیشترین پیشرفت' },
+  { value: 'streak', label: 'بیشترین استمرار' },
 ];
 
 interface HabitSortDropdownProps {

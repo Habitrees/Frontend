@@ -1,77 +1,30 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Plus, Sprout } from 'lucide-react';
-import { MotionConfig } from 'motion/react';
+import { AnimatePresence, MotionConfig } from 'motion/react';
 import { Button } from '../../shared/components/Button';
-import { localDateKey } from './data/mockHabits';
 import { HabitCard } from './components/HabitCard';
 import { HabitCompletionFeedback, type CompletionFeedback } from './components/HabitCompletionFeedback';
-import { EditHabitDialog } from './components/EditHabitDialog';
-import { DeleteHabitDialog } from './components/DeleteHabitDialog';
+import type { HabitCardData } from './services/habitsMapper';
+import { celebrateHabitCompletion } from './utils/celebrateHabitCompletion';
 import { HabitFilters } from './components/HabitFilters';
 import { HabitsHeader, HabitsMobileNavigation } from './components/HabitsHeader';
 import { useHabits } from './hooks/useHabits';
-import type { Habit, UpdateHabitInput } from './types';
-import type { HabitsRepository } from './services/habitsRepository';
-import { mockHabitsRepository } from './services/mockHabitsRepository';
-import { filterAndSortHabits, paginateHabits, PAGE_SIZE } from './utils/habitFilters';
+import type { HabitsListRepository } from './services/habitsRepository';
+import { httpHabitsRepository } from './services/httpHabitsRepository';
+import { paginateHabits, PAGE_SIZE, putCompletedLast } from './utils/habitFilters';
 import type { HabitSort, HabitStatusFilter } from './utils/habitFilters';
-import { celebrateHabitCompletion } from './utils/celebrateHabitCompletion';
 import './habits.css';
 
-export interface HabitsPageProps {
-  repository?: HabitsRepository;
-  /** The parent application will provide real navigation once creation flow is merged. */
-  onCreateHabit?: () => void;
-  onEditHabit?: (habit: Habit) => void;
-}
+export interface HabitsPageProps { repository?: HabitsListRepository }
 
-/** Replaces the former dashboard as the primary daily check-in screen. */
-export function HabitsPage({
-  repository = mockHabitsRepository, onCreateHabit, onEditHabit,
-}: HabitsPageProps) {
-  const { habits, loading, error, deletingId, updatingId, recordingId, reload, record, remove, update } = useHabits(repository);
+export function HabitsPage({ repository = httpHabitsRepository }: HabitsPageProps) {
   const [sort, setSort] = useState<HabitSort>('newest');
   const [status, setStatus] = useState<HabitStatusFilter>('today');
   const [page, setPage] = useState(1);
-  const [menuId, setMenuId] = useState<string | null>(null);
-  const [editingHabit, setEditingHabit] = useState<Habit | null>(null);
-  const [deletingHabit, setDeletingHabit] = useState<Habit | null>(null);
   const [recordFeedback, setRecordFeedback] = useState<CompletionFeedback | null>(null);
-  const [notice, setNotice] = useState<string | null>(null);
-  const headingRef = useRef<HTMLHeadingElement>(null);
-  const dialogTriggerRef = useRef<HTMLElement | null>(null);
-
-  const restoreDialogFocus = () => {
-    requestAnimationFrame(() => {
-      const trigger = dialogTriggerRef.current;
-      if (trigger?.isConnected) trigger.focus();
-      else headingRef.current?.focus();
-    });
-  };
-  const rememberDialogTrigger = (habit: Habit) => {
-    const card = Array.from(document.querySelectorAll<HTMLElement>('[data-habit-menu-surface]'))
-      .find((surface) => surface.dataset.habitMenuSurface === habit.id);
-    dialogTriggerRef.current = card?.querySelector<HTMLElement>('.habit-menu-trigger') ?? null;
-  };
-
-  useEffect(() => {
-    if (!menuId) return;
-    const escape = (event: KeyboardEvent) => { if (event.key === 'Escape') setMenuId(null); };
-    const outside = (event: PointerEvent | FocusEvent) => {
-      const target = event.target;
-      if (target instanceof Element &&
-        target.closest('[data-habit-menu-surface]')?.getAttribute('data-habit-menu-surface') === menuId) return;
-      setMenuId(null);
-    };
-    document.addEventListener('keydown', escape);
-    document.addEventListener('pointerdown', outside);
-    document.addEventListener('focusin', outside);
-    return () => {
-      document.removeEventListener('keydown', escape);
-      document.removeEventListener('pointerdown', outside);
-      document.removeEventListener('focusin', outside);
-    };
-  }, [menuId]);
+  const { habits, counts, hasData, loading, refreshing, error, reload, busyHabitId,
+    actionsDisabled, mutationError, toggleToday } = useHabits(repository, { filter: status, ordering: sort });
+  const filtered = useMemo(() => putCompletedLast(habits), [habits]);
 
   useEffect(() => {
     if (!recordFeedback) return;
@@ -79,48 +32,27 @@ export function HabitsPage({
     return () => window.clearTimeout(timeout);
   }, [recordFeedback]);
 
-  const counts = useMemo(() => ({
-    all: habits.length,
-    today: habits.filter((item) => item.status === 'active' && item.today.due).length,
-    completed: habits.filter((item) => item.status === 'completed').length,
-  }), [habits]);
-  const doneToday = habits.filter((item) => item.status === 'active' && item.today.due && item.today.status === 'completed').length;
-  const filtered = useMemo(() => filterAndSortHabits(habits, status, sort), [habits, status, sort]);
+  async function toggleCompletion(habit: HabitCardData) {
+    if (actionsDisabled) return;
+    const updated = await toggleToday(habit);
+    if (!updated) return;
+    // Celebrate only a new successful check-in confirmed by Django.
+    const completed = !habit.today.hasLog && updated.today.done;
+    setRecordFeedback({
+      habitId: updated.id, completed,
+      title: 'آفرین، یک قدم دیگه!',
+      message: habit.today.hasLog
+        ? `ثبت عملکرد امروز «${updated.title}» لغو شد.`
+        : `عملکرد امروز «${updated.title}» ثبت شد.`,
+    });
+    if (completed) void celebrateHabitCompletion();
+  }
   const maxPage = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
   const currentPage = Math.min(page, maxPage);
   const displayed = paginateHabits(filtered, currentPage);
   const from = filtered.length ? (currentPage - 1) * PAGE_SIZE + 1 : 0;
   const to = Math.min(currentPage * PAGE_SIZE, filtered.length);
-  const changeFilter = () => { setPage(1); setMenuId(null); setRecordFeedback(null); };
-
-  const confirmDelete = async () => {
-    if (!deletingHabit) return;
-    if (await remove(deletingHabit.id)) { setDeletingHabit(null); restoreDialogFocus(); }
-  };
-
-  const saveEdit = async (input: UpdateHabitInput): Promise<boolean> =>
-    editingHabit ? update(editingHabit.id, input) : false;
-
-  const toggleCompletion = async (habit: Habit) => {
-    if (recordingId || !habit.today.canRecord || habit.status === 'completed') return;
-    const completed = habit.today.status !== 'completed';
-    setRecordFeedback(null);
-    if (await record(habit.id, {
-      date: habit.today.date,
-      status: completed ? 'completed' : 'pending',
-    })) {
-      const allDone = completed && habit.today.due && counts.today > 0 && doneToday + 1 === counts.today;
-      setRecordFeedback({
-        habitId: habit.id,
-        completed,
-        title: allDone ? 'آفرین! همهٔ عادت‌های امروزت انجام شد' : 'آفرین، یک قدم دیگه!',
-        message: completed
-          ? `انجام ${habit.title} ثبت شد.`
-          : `ثبت انجام ${habit.title} لغو شد.`,
-      });
-      if (completed) void celebrateHabitCompletion();
-    }
-  };
+  const changeFilter = () => { setPage(1); setRecordFeedback(null); };
 
   return <MotionConfig reducedMotion="user">
   <div className="habits-page font-sans" dir="rtl">
@@ -143,20 +75,17 @@ export function HabitsPage({
               <path d="M24 91C10 86 5 74 7 65C23 69 31 79 24 91Z" />
             </g>
           </svg>
-          <time dateTime={localDateKey(new Date())}>
+          <time dateTime={new Intl.DateTimeFormat('sv-SE', { year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date())}>
             {new Intl.DateTimeFormat('fa-IR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }).format(new Date())}
           </time>
         </section>
 
         <section className="intro" aria-labelledby="my-habits-title">
           <div className="intro-copy">
-            <h1 ref={headingRef} tabIndex={-1} id="my-habits-title">عادت‌های من</h1>
-            <p>بررسی و انجام سریع عادت‌های امروز، تنها با یک کلیک.</p>
+            <h1 id="my-habits-title">عادت‌های من</h1>
+            <p>بررسی و پیگیری عادت‌های امروز.</p>
           </div>
-          <Button className="new-habit" variant="brand" type="button" onClick={() => {
-            if (onCreateHabit) onCreateHabit();
-            else setNotice('ساخت عادت جدید بعد از اتصال جریان ساخت عادت فعال می‌شود.');
-          }}>
+          <Button className="new-habit" variant="brand" type="button" disabled title="ساخت عادت در این مرحله فعال نیست">
             <Plus size={19} aria-hidden="true" /> عادت جدید
           </Button>
         </section>
@@ -165,35 +94,30 @@ export function HabitsPage({
           onSortChange={(value) => { setSort(value); changeFilter(); }}
           onStatusChange={(value) => { setStatus(value); changeFilter(); }} />
 
-        <HabitCompletionFeedback feedback={recordFeedback} />
-        {(notice || error) && <div role={error ? 'alert' : 'status'} className="page-notice">
-          <p>{error || notice}</p>
-          {error && <Button variant="brand" type="button" onClick={() => { void reload(); }}>تلاش دوباره</Button>}
-          {notice && <button type="button" onClick={() => setNotice(null)}>بستن</button>}
+        {mutationError && <div role="alert" className="page-notice">
+          <p>{mutationError}</p>
+          <Button variant="brand" type="button" onClick={reload}>دریافت دوباره</Button>
         </div>}
-
-        {loading ? <p className="page-state" role="status">در حال دریافت عادت‌ها…</p> : <>
-          <section className="habit-list-section" aria-labelledby="habits-list-title">
+        <HabitCompletionFeedback feedback={recordFeedback} />
+        <p className="sr-only" role="status">{refreshing ? 'در حال به‌روزرسانی عادت‌ها…' : ''}</p>
+        {error && <div role="alert" className="page-notice">
+          <p>{error}{hasData ? ' اطلاعات نمایش‌داده‌شده آخرین اطلاعات دریافت‌شده هستند.' : ''}</p>
+          <Button variant="brand" type="button" onClick={reload}>تلاش دوباره</Button>
+        </div>}
+        {loading ? <p className="page-state" role="status">در حال دریافت عادت‌ها…</p> : hasData && <>
+          <section className="habit-list-section" aria-labelledby="habits-list-title" aria-busy={refreshing}>
             <h2 id="habits-list-title" className="sr-only">{status === 'today' ? 'عادت‌های امروز' : status === 'completed' ? 'دوره‌های تکمیل‌شده' : 'همهٔ عادت‌ها'}</h2>
             <div className="habit-list">
-            {displayed.map((habit) => <HabitCard key={habit.id} habit={habit} view={status}
-              menuOpen={menuId === habit.id}
-              moving={recordFeedback?.habitId === habit.id && recordFeedback.completed}
-              busy={recordingId === habit.id || deletingId === habit.id || updatingId === habit.id}
-              onToggleMenu={() => setMenuId((previous) => previous === habit.id ? null : habit.id)}
-              onCloseMenu={() => setMenuId(null)}
-              recordDisabled={recordingId !== null}
-              onToggleComplete={() => { void toggleCompletion(habit); }}
-              onEdit={() => {
-                setMenuId(null);
-                if (onEditHabit) onEditHabit(habit);
-                else { rememberDialogTrigger(habit); setEditingHabit(habit); }
-              }}
-              onDelete={() => { rememberDialogTrigger(habit); setMenuId(null); setDeletingHabit(habit); }} />)}
+            <AnimatePresence initial={false}>
+              {displayed.map((habit) => <HabitCard key={habit.id} habit={habit} view={status}
+                moving={recordFeedback?.habitId === habit.id && recordFeedback.completed}
+                busy={busyHabitId === habit.id} recordDisabled={actionsDisabled}
+                onToggleComplete={() => { void toggleCompletion(habit); }} />)}
+            </AnimatePresence>
             {!displayed.length && <p className="page-state" role="status">
-              {status === 'today' && !counts.today
+              {status === 'today' && !counts?.today
                 ? 'برای امروز عادتی برنامه‌ریزی نشده؛ از تب «همه» می‌تونی نوبت‌های بعدی رو ببینی.'
-                : status === 'completed' && !counts.completed
+                : status === 'completed' && !counts?.completed
                   ? 'هنوز چالش تکمیل‌شده‌ای نداری.'
                   : 'عادتی برای این بخش وجود ندارد.'}
             </p>}
@@ -201,18 +125,13 @@ export function HabitsPage({
           </section>
           {maxPage > 1 && <nav className="list-footer" aria-label="صفحه‌بندی عادت‌ها">
             <Button variant="brand" type="button" disabled={currentPage <= 1}
-              onClick={() => { setPage((previous) => Math.max(1, previous - 1)); setMenuId(null); }}>قبلی</Button>
+              onClick={() => { setPage((previous) => Math.max(1, previous - 1)); }}>قبلی</Button>
             <span aria-live="polite">نمایش {from.toLocaleString('fa-IR')} تا {to.toLocaleString('fa-IR')} از {filtered.length.toLocaleString('fa-IR')}</span>
             <Button variant="brand" type="button" disabled={currentPage >= maxPage}
-              onClick={() => { setPage((previous) => Math.min(maxPage, previous + 1)); setMenuId(null); }}>بعدی</Button>
+              onClick={() => { setPage((previous) => Math.min(maxPage, previous + 1)); }}>بعدی</Button>
           </nav>}
         </>}
 
-        {deletingHabit && <DeleteHabitDialog key={deletingHabit.id} habit={deletingHabit}
-          busy={deletingId === deletingHabit.id} error={error}
-          onConfirm={confirmDelete} onDismiss={() => { setDeletingHabit(null); restoreDialogFocus(); }} />}
-        {editingHabit && <EditHabitDialog key={editingHabit.id} habit={editingHabit}
-          onSave={saveEdit} onDismiss={() => { setEditingHabit(null); restoreDialogFocus(); }} />}
       </main>
       <HabitsMobileNavigation />
     </div>

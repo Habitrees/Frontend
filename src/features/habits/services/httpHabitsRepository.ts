@@ -1,40 +1,36 @@
 import type { AxiosInstance } from 'axios';
-import type { Habit, RecordHabitInput, UpdateHabitInput } from '../types';
-import type { HabitsRepository } from './habitsRepository';
+import { api } from '../../../shared/api/axios';
+import { challengeListSchema, challengeSchema } from './challengesDto';
+import { mapChallenge } from './habitsMapper';
+import type { HabitsListRepository, HabitsQuery } from './habitsRepository';
+import { withHabitSession } from './habitSession';
 
-/** Backend routes and DTO mapping must be agreed with the Django team. */
-export interface HabitsEndpoints {
-  list: string;
-  record: (habitId: string) => string;
-  remove: (habitId: string) => string;
-  update: (habitId: string) => string;
-}
-
-export class HttpHabitsRepository implements HabitsRepository {
+export class HttpHabitsRepository implements HabitsListRepository {
   private readonly client: AxiosInstance;
-  private readonly endpoints: HabitsEndpoints;
+  constructor(client: AxiosInstance = api) { this.client = client; }
 
-  constructor(client: AxiosInstance, endpoints: HabitsEndpoints) {
-    this.client = client;
-    this.endpoints = endpoints;
+  async getHabits(query: HabitsQuery, signal?: AbortSignal) {
+    const request = () => this.client.get<unknown>('/challenges/', {
+      params: { filter: query.filter, ordering: query.ordering }, signal,
+    });
+    const response = this.client === api ? await withHabitSession(request, signal) : await request();
+    const result = challengeListSchema.parse(response.data);
+    return { counts: result.counts, habits: result.results.map(mapChallenge) };
   }
 
-  async getHabits(signal?: AbortSignal): Promise<Habit[]> {
-    const response = await this.client.get<Habit[]>(this.endpoints.list, { signal });
-    return response.data;
+  async recordToday(habitId: string, localDate: string) {
+    const path = `/challenges/${encodeURIComponent(habitId)}/logs/${encodeURIComponent(localDate)}/`;
+    // Django resolves the configured success value/target for one-click completion.
+    const request = () => this.client.put<unknown>(path, {});
+    const response = this.client === api ? await withHabitSession(request) : await request();
+    return mapChallenge(challengeSchema.parse(response.data));
   }
 
-  async recordHabit(habitId: string, input: RecordHabitInput): Promise<Habit> {
-    const response = await this.client.post<Habit>(this.endpoints.record(habitId), input);
-    return response.data;
-  }
-
-  async updateHabit(habitId: string, input: UpdateHabitInput): Promise<Habit> {
-    const response = await this.client.patch<Habit>(this.endpoints.update(habitId), input);
-    return response.data;
-  }
-
-  async deleteHabit(habitId: string): Promise<void> {
-    await this.client.delete(this.endpoints.remove(habitId));
+  async undoToday(habitId: string, localDate: string) {
+    const path = `/challenges/${encodeURIComponent(habitId)}/logs/${encodeURIComponent(localDate)}/`;
+    const request = () => this.client.delete<unknown>(path);
+    const response = this.client === api ? await withHabitSession(request) : await request();
+    return mapChallenge(challengeSchema.parse(response.data));
   }
 }
+export const httpHabitsRepository = new HttpHabitsRepository();

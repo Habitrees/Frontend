@@ -5,7 +5,7 @@ import type { HabitSort, HabitStatusFilter } from '../utils/habitFilters';
 interface HabitFiltersProps {
   sort: HabitSort;
   status: HabitStatusFilter;
-  counts: { all: number; today: number; completed: number };
+  counts: { all: number; today: number; completed: number } | null;
   onSortChange: (sort: HabitSort) => void;
   onStatusChange: (status: HabitStatusFilter) => void;
 }
@@ -23,7 +23,7 @@ export function HabitFilters({ sort, status, counts, onSortChange, onStatusChang
         aria-pressed={value === status} className={value === status ? 'selected' : ''}
         onClick={() => onStatusChange(value)}>
         <Icon size={18} aria-hidden="true" />
-        <span>{label}</span><span className="tab-count">{counts[value].toLocaleString('fa-IR')}</span>
+        <span>{label}</span><span className="tab-count">{counts ? counts[value].toLocaleString('fa-IR') : '—'}</span>
       </button>)}
     </div>
     <div className="habit-sort-row"><HabitSortDropdown value={sort} onChange={onSortChange} /></div>
