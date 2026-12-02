@@ -5,6 +5,7 @@ import axios from "axios";
 let accessToken: string | null = null;
 export function setAccessToken(token: string | null): void { accessToken = token; }
 export function clearAccessToken(): void { accessToken = null; }
+export function getAccessToken(): string | null { return accessToken; }
 
 export const api = axios.create({
   baseURL: import.meta.env.VITE_API_BASE_URL || "/api",

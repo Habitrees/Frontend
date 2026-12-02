@@ -4,20 +4,22 @@ import { useForm } from 'react-hook-form';
 import { z } from 'zod';
 import { Button } from '../../../shared/components/Button';
 import { Input } from '../../../shared/components/Input';
-import type { Habit, UpdateHabitInput } from '../types';
+import type { HabitCardData } from '../services/habitsMapper';
+
+interface UpdateHabitInput { title: string; subtitle: string }
 
 const editSchema = z.object({
-  title: z.string().trim().min(2, 'نام عادت باید حداقل ۲ حرف داشته باشد.').max(80, 'نام عادت طولانی است.'),
-  subtitle: z.string().trim().max(120, 'توضیح عادت طولانی است.'),
+  title: z.string().trim().min(1, 'نام عادت را وارد کنید.').max(150, 'نام عادت طولانی است.'),
+  subtitle: z.string().trim().max(2000, 'توضیح عادت طولانی است.'),
 });
 
 interface EditHabitDialogProps {
-  habit: Habit;
+  habit: Pick<HabitCardData, 'title' | 'subtitle'>;
   onSave: (values: UpdateHabitInput) => Promise<boolean>;
   onDismiss: () => void;
 }
 
-/** Mock edit dialog; shown only after an action click, not part of the page layout. */
+/** Presentational edit dialog; API wiring is outside the current feature. */
 export function EditHabitDialog({ habit, onSave, onDismiss }: EditHabitDialogProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const [saveError, setSaveError] = useState<string | null>(null);
@@ -34,9 +36,12 @@ export function EditHabitDialog({ habit, onSave, onDismiss }: EditHabitDialogPro
 
   const submit = handleSubmit(async (values) => {
     setSaveError(null);
-    const saved = await onSave(values);
-    if (saved) onDismiss();
-    else setSaveError('ذخیره تغییرات انجام نشد. دوباره تلاش کنید.');
+    try {
+      if (await onSave(values)) { onDismiss(); return; }
+    } catch {
+      // The parent owns the API operation; keep the dialog open on failure.
+    }
+    setSaveError('ذخیره تغییرات انجام نشد. دوباره تلاش کنید.');
   });
 
   return (
@@ -44,11 +49,11 @@ export function EditHabitDialog({ habit, onSave, onDismiss }: EditHabitDialogPro
       aria-labelledby="edit-habit-title" aria-describedby="edit-habit-description"
       onCancel={(event) => { event.preventDefault(); if (!isSubmitting) onDismiss(); }}>
       <h2 id="edit-habit-title">ویرایش عادت</h2>
-      <p id="edit-habit-description">تغییرات فعلاً فقط در داده‌های آزمایشی ذخیره می‌شوند.</p>
+      <p id="edit-habit-description">نام و توضیح عادت را ویرایش کنید.</p>
       <form noValidate onSubmit={(event) => { void submit(event); }}>
-        <Input id="edit-habit-name" label="نام عادت" maxLength={80}
+        <Input id="edit-habit-name" label="نام عادت" maxLength={150}
           error={errors.title?.message} {...register('title')} />
-        <Input id="edit-habit-subtitle" label="توضیح کوتاه" maxLength={120}
+        <Input id="edit-habit-subtitle" label="توضیح کوتاه" maxLength={2000}
           error={errors.subtitle?.message} {...register('subtitle')} />
         {saveError && <p role="alert" className="edit-error">{saveError}</p>}
         <div className="edit-actions">

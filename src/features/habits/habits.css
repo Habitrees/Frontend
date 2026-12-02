@@ -141,20 +141,6 @@
 .habits-page .habit-menu-trigger { display: inline-grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 10px; background: transparent; color: var(--habits-subtle-text); }
 .habits-page .habit-menu-trigger:hover:not(:disabled) { background: var(--habits-soft); color: var(--habits-primary); }
 .habits-page .habit-menu-trigger img { display: block; width: 21px; height: 21px; }
-.habits-page .habit-menu-panel {
-  display: flex; flex-direction: column; position: absolute; z-index: 20;
-  top: calc(100% + 4px); left: 0; min-width: 158px; gap: 2px;
-  padding: 5px; border: 1px solid var(--habits-border); border-radius: 12px;
-  background: var(--input-surface); box-shadow: 0 9px 30px var(--habits-menu-shadow);
-}
-.habits-page .habit-menu-panel button {
-  display: flex; align-items: center; gap: 9px; width: 100%; min-height: 37px;
-  border: 0; border-radius: 8px; padding: 6px 10px; background: transparent;
-  font-size: 12px; color: var(--habits-ink); white-space: nowrap;
-}
-.habits-page .habit-menu-panel button:hover { background: var(--habits-soft); }
-.habits-page .habit-menu-panel button:last-child { color: var(--habits-danger); }
-.habits-page .habit-menu-panel img { width: 17px; height: 17px; }
 
 /* A compact, non-modal celebration centered on the viewport. */
 .habits-page .habit-celebration-layer {
@@ -176,15 +162,14 @@
 .habits-page .habit-celebration-copy strong { font-size: 15px; line-height: 1.6; color: var(--brand-dark); }
 .habits-page .habit-celebration-copy span { font-size: 12px; line-height: 1.7; color: var(--habits-subtle-text); overflow-wrap: anywhere; }
 .habits-page .habit-card.is-moving { z-index: 2; }
-.habits-page .habit-card:has(.habit-menu-panel) { z-index: 12; }
 .habits-page .page-notice, .habits-page .page-state {
   padding: 16px; border: 1px solid var(--habits-border); border-radius: 13px; text-align: center;
 }
 .habits-page .page-notice { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .habits-page .page-notice p { margin: 0; }
 .habits-page .page-notice button { width: auto; min-width: 88px; }
-.habits-page .page-state { color: var(--habits-muted); }
-.habits-page .list-footer { display: flex; align-items: center; justify-content: center; gap: 12px; padding-top: 6px; color: var(--habits-muted); font-size: 12px; }
+.habits-page .page-state { color: var(--habits-subtle-text); }
+.habits-page .list-footer { display: flex; align-items: center; justify-content: center; gap: 12px; padding-top: 6px; color: var(--habits-subtle-text); font-size: 12px; }
 .habits-page .list-footer button { width: auto; min-width: 84px; min-height: 40px; border-radius: 10px; }
 
 /* Existing accessible dialogs and shared Button/Input remain unchanged. */
@@ -195,7 +180,7 @@
 }
 .habits-page .habit-edit-dialog::backdrop, .habits-page .habit-delete-dialog::backdrop { background: color-mix(in srgb, var(--habits-ink) 55%, transparent); }
 .habits-page .habit-edit-dialog h2, .habits-page .habit-delete-dialog h2 { margin: 0; font-size: 20px; font-weight: 800; color: var(--brand-dark); }
-.habits-page .habit-edit-dialog > p, .habits-page .habit-delete-dialog > p { margin: 10px 0 20px; font-size: 13px; color: var(--habits-muted); line-height: 1.9; }
+.habits-page .habit-edit-dialog > p, .habits-page .habit-delete-dialog > p { margin: 10px 0 20px; font-size: 13px; color: var(--habits-subtle-text); line-height: 1.9; }
 .habits-page .habit-edit-dialog form { display: flex; flex-direction: column; gap: 18px; }
 .habits-page .habit-edit-dialog .edit-actions, .habits-page .habit-delete-dialog .delete-actions { display: flex; gap: 10px; margin-top: 14px; }
 .habits-page .edit-actions button, .habits-page .delete-actions button { width: auto; min-width: 0; flex: 1; }
@@ -305,9 +290,13 @@
   .habits-page .habit-check:active:not(:disabled) { transform: none; }
 }
 
-.habits-page .habit-menu-message { margin: 0; padding: 8px; font-size: 12px; line-height: 1.7; color: var(--habits-ink); }
 
 /* The API supplies species and growth stage, not image assets. */
 .habits-page .habit-plant-placeholder { display: grid; place-items: center; color: var(--brand); }
 .habits-page .habit-plant-placeholder svg { width: 65%; height: 65%; }
 .habits-page .habit-check:disabled, .habits-page .habit-menu-trigger:disabled { cursor: not-allowed; }
+
+/* Long server-provided content must not enlarge grid tracks. */
+.habits-page .habit-identity-copy, .habits-page .habit-check-area, .habits-page .habit-progress { min-width: 0; }
+.habits-page .habit-identity-copy h3, .habits-page .habit-description, .habits-page .page-notice p { overflow-wrap: anywhere; }
+.habits-page .habit-check { white-space: normal; }

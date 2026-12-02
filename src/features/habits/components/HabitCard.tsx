@@ -1,7 +1,6 @@
 import { CalendarDays, Check, Flame, Sprout } from 'lucide-react';
 import { motion, useIsPresent } from 'motion/react';
 import type { HabitCardData } from '../services/habitsMapper';
-import type { HabitStatusFilter } from '../utils/habitFilters';
 import { decorativeAssets } from './habitAssets';
 
 const fa = (value: number) => value.toLocaleString('fa-IR');
@@ -26,7 +25,6 @@ function UpcomingLabel({ habit }: { habit: HabitCardData }) {
 
 interface HabitCardProps {
   habit: HabitCardData;
-  view: HabitStatusFilter;
   busy: boolean;
   moving: boolean;
   recordDisabled: boolean;
@@ -44,7 +42,7 @@ export function HabitCard({ habit, busy, moving, recordDisabled, onToggleComplet
   const plantLabel = `${plant}، ${stage}`;
   const canChange = habit.today.due && (habit.status === 'active' ||
     (habit.status === 'completed' && habit.today.hasLog));
-  const actionLabel = habit.today.hasLog ? 'لغو ثبت عملکرد امروز' : 'ثبت عملکرد امروز';
+  const actionLabel = habit.today.hasLog ? (completedToday ? 'لغو ثبت عملکرد امروز' : 'لغو ثبت ناموفق امروز') : 'ثبت عملکرد امروز';
   return (
     <motion.article layout="position" exit={{ opacity: 0, y: 12 }} transition={{ layout: { type: 'spring', stiffness: 340, damping: 36, mass: 0.85 } }}
       className={`habit-card${completedToday ? ' is-checked' : ''}${busy ? ' is-busy' : ''}${moving ? ' is-moving' : ''}`}
@@ -64,9 +62,9 @@ export function HabitCard({ habit, busy, moving, recordDisabled, onToggleComplet
         {canChange ? (
           <button type="button" className={`habit-check${completedToday ? ' checked' : ''}`}
             aria-label={`${actionLabel} برای ${habit.title}${habit.status === 'completed' ? '؛ دوره تکمیل شد' : ''}`}
-            aria-pressed={completedToday} title={actionLabel} disabled={!isPresent || recordDisabled || busy} onClick={onToggleComplete}>
+            title={actionLabel} disabled={!isPresent || recordDisabled || busy} onClick={onToggleComplete}>
             <span className="habit-check-circle" aria-hidden="true">{completedToday && <Check size={14} strokeWidth={3} />}</span>
-            <span>{busy ? 'در حال ثبت…' : completedToday ? 'انجام شد' : habit.today.hasLog ? 'لغو ثبت امروز' : 'انجام امروز'}</span>
+            <span>{busy ? 'در حال ثبت…' : completedToday ? 'انجام شد' : habit.today.hasLog ? 'لغو ثبت ناموفق' : 'انجام امروز'}</span>
           </button>
         ) : !habit.today.due && (habit.status === 'active' || habit.status === 'upcoming') ? (
           <UpcomingLabel habit={habit} />

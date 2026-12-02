@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Plus, Sprout } from 'lucide-react';
 import { AnimatePresence, MotionConfig } from 'motion/react';
 import { Button } from '../../shared/components/Button';
@@ -22,8 +22,9 @@ export function HabitsPage({ repository = httpHabitsRepository }: HabitsPageProp
   const [status, setStatus] = useState<HabitStatusFilter>('today');
   const [page, setPage] = useState(1);
   const [recordFeedback, setRecordFeedback] = useState<CompletionFeedback | null>(null);
+  const clearFeedback = useCallback(() => setRecordFeedback(null), []);
   const { habits, counts, hasData, loading, refreshing, error, reload, busyHabitId,
-    actionsDisabled, mutationError, toggleToday } = useHabits(repository, { filter: status, ordering: sort });
+    actionsDisabled, mutationError, toggleToday } = useHabits(repository, { filter: status, ordering: sort }, clearFeedback);
   const filtered = useMemo(() => putCompletedLast(habits), [habits]);
 
   useEffect(() => {
@@ -98,7 +99,7 @@ export function HabitsPage({ repository = httpHabitsRepository }: HabitsPageProp
           <p>{mutationError}</p>
           <Button variant="brand" type="button" onClick={reload}>دریافت دوباره</Button>
         </div>}
-        <HabitCompletionFeedback feedback={recordFeedback} />
+        {hasData && <HabitCompletionFeedback feedback={recordFeedback} />}
         <p className="sr-only" role="status">{refreshing ? 'در حال به‌روزرسانی عادت‌ها…' : ''}</p>
         {error && <div role="alert" className="page-notice">
           <p>{error}{hasData ? ' اطلاعات نمایش‌داده‌شده آخرین اطلاعات دریافت‌شده هستند.' : ''}</p>
@@ -109,7 +110,7 @@ export function HabitsPage({ repository = httpHabitsRepository }: HabitsPageProp
             <h2 id="habits-list-title" className="sr-only">{status === 'today' ? 'عادت‌های امروز' : status === 'completed' ? 'دوره‌های تکمیل‌شده' : 'همهٔ عادت‌ها'}</h2>
             <div className="habit-list">
             <AnimatePresence initial={false}>
-              {displayed.map((habit) => <HabitCard key={habit.id} habit={habit} view={status}
+              {displayed.map((habit) => <HabitCard key={habit.id} habit={habit}
                 moving={recordFeedback?.habitId === habit.id && recordFeedback.completed}
                 busy={busyHabitId === habit.id} recordDisabled={actionsDisabled}
                 onToggleComplete={() => { void toggleCompletion(habit); }} />)}

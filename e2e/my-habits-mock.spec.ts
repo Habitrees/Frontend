@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
-import { MockHabitsRepository } from '../src/features/habits/services/mockHabitsRepository';
-import { createMockHabits, localDateKey } from '../src/features/habits/data/mockHabits';
-import { filterAndSortHabits, remainingDays } from '../src/features/habits/utils/habitFilters';
+import { MockHabitsRepository } from './fixtures/habits/services/mockHabitsRepository';
+import { createMockHabits, localDateKey } from './fixtures/habits/data/mockHabits';
+import { filterAndSortHabits, remainingDays } from './fixtures/habits/utils/habitFilters';
 
 const now = new Date(2026, 10, 24, 12);
 const date = localDateKey(now);

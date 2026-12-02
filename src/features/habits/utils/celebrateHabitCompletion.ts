@@ -1,5 +1,3 @@
-import confetti from 'canvas-confetti';
-
 /** Decorative feedback only; a celebration failure must not affect a saved check-in. */
 export async function celebrateHabitCompletion(): Promise<void> {
   if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
@@ -13,6 +11,7 @@ export async function celebrateHabitCompletion(): Promise<void> {
     // The current design tokens are hex colors, as required by canvas-confetti.
     if (colors.length === 0) return;
 
+    const { default: confetti } = await import('canvas-confetti');
     await confetti({
       particleCount: 56,
       spread: 135,
