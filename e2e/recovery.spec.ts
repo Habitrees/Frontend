@@ -49,8 +49,11 @@ test("password recovery sends OTP, rejects a wrong code, verifies a correct code
   await page.goto("/login");
   await page.getByRole("link", { name: "رمزت رو فراموش کردی؟", exact: true }).click();
   await expect(page).toHaveURL(/\/forgot-password$/);
+  const send = page.getByRole("button", { name: "دریافت کد ورود پیامکی", exact: true });
+  await expect(send).toHaveAttribute("data-form-complete", "false");
   await page.getByLabel("شماره موبایل", { exact: true }).fill("۰۹۱۲۳۴۵۶۷۸۹");
-  await page.getByRole("button", { name: "دریافت کد ورود پیامکی", exact: true }).click();
+  await expect(send).toHaveAttribute("data-form-complete", "true");
+  await send.click();
 
   await expect(page).toHaveURL(/\/verify-reset-code$/);
   expect(sendBodies).toEqual([{ phone: "09123456789" }]);
@@ -71,9 +74,14 @@ test("password recovery sends OTP, rejects a wrong code, verifies a correct code
     { phone: "09123456789", code: "123456" },
   ]);
 
+  const reset = page.getByRole("button", { name: "ورود", exact: true });
+  await expect(reset).toHaveAttribute("data-form-complete", "false");
   await page.getByLabel("رمز عبور جدید", { exact: true }).fill("HabitreePass123");
+  await page.getByLabel("تکرار رمز عبور جدید", { exact: true }).fill("different-password");
+  await expect(reset).toHaveAttribute("data-form-complete", "false");
   await page.getByLabel("تکرار رمز عبور جدید", { exact: true }).fill("HabitreePass123");
-  await page.getByRole("button", { name: "ورود به habitree", exact: true }).click();
+  await expect(reset).toHaveAttribute("data-form-complete", "true");
+  await reset.click();
 
   await expect(page).toHaveURL(/\/login$/);
   await expect(page.getByRole("status")).toHaveText("رمز عبور تغییر کرد؛ با رمز جدید وارد شو.");

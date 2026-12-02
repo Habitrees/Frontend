@@ -1,11 +1,11 @@
 import { useId } from "react";
-import { useForm } from "react-hook-form";
+import { useForm, useWatch } from "react-hook-form";
 import { useNavigate } from "react-router-dom";
 import { AuthLayout } from "../shared/components/AuthLayout";
 import { PhoneNumberInput } from "../shared/components/PhoneNumberInput";
 import { AuthSubmitButton } from "../shared/components/AuthSubmitButton";
 import { RegistrationPrompt } from "../shared/components/RegistrationPrompt";
-import { validateMobile } from "../shared/utils/phoneValidation";
+import { isMobileComplete, validateMobile } from "../shared/utils/phoneValidation";
 import { RecoveryFeedback, RecoverySimulationNotice } from "./components/RecoveryFeedback";
 import { usePasswordRecovery } from "./hooks/usePasswordRecovery";
 import type { RequestResetCodeInput } from "./services/recovery.types";
@@ -15,6 +15,8 @@ export default function ForgotPasswordPage() {
   const navigate = useNavigate();
   const recovery = usePasswordRecovery();
   const form = useForm<RequestResetCodeInput>({ defaultValues: { mobile: "" }, reValidateMode: "onChange" });
+  const mobile = useWatch({ control: form.control, name: "mobile" });
+  const complete = isMobileComplete(mobile ?? "") && !form.formState.errors.mobile;
   const loading = recovery.request.status === "loading";
   const submit = form.handleSubmit(async ({ mobile }) => {
     if (await recovery.requestCode(mobile)) navigate("/verify-reset-code");
@@ -32,11 +34,12 @@ export default function ForgotPasswordPage() {
             placeholder="شماره موبایلت رو وارد کن"
             aria-required="true"
             readOnly={loading}
+            complete={complete}
             error={form.formState.errors.mobile?.message}
             {...form.register("mobile", { validate: validateMobile })}
           />
           <div className="mt-8.5">
-            <AuthSubmitButton loading={loading}>دریافت کد ورود پیامکی</AuthSubmitButton>
+            <AuthSubmitButton loading={loading} complete={complete}>دریافت کد ورود پیامکی</AuthSubmitButton>
           </div>
           <RecoveryFeedback />
         </form>

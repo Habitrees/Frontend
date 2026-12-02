@@ -21,7 +21,7 @@ export function AuthLayout({
   headerVariant = "login",
 }: AuthLayoutProps) {
   return (
-    <main className="login-shell bg-background font-sans" dir="ltr">
+    <main className="login-shell bg-background font-sans [&:has(#login-feedback)]:h-auto [&:has(#login-feedback)]:min-h-screen [&:has(#login-feedback)]:overflow-visible" dir="ltr">
       <title>{title}</title>
       <section className="login-area" dir="rtl" aria-label={label}>
         <AuthHeader variant={headerVariant} />

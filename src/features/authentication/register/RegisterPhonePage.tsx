@@ -1,9 +1,9 @@
 import { useId } from "react";
 import { Link, Navigate, useNavigate } from "react-router-dom";
-import { useForm } from "react-hook-form";
+import { useForm, useWatch } from "react-hook-form";
 import { PhoneNumberInput } from "../shared/components/PhoneNumberInput";
 import { AuthSubmitButton } from "../shared/components/AuthSubmitButton";
-import { validateMobile } from "../shared/utils/phoneValidation";
+import { isMobileComplete, validateMobile } from "../shared/utils/phoneValidation";
 import { RegistrationFeedback, RegistrationSimulationNotice } from "./components/RegistrationFeedback";
 import { RegistrationLayout } from "./components/RegistrationLayout";
 import { useRegistration } from "./hooks/useRegistration";
@@ -18,6 +18,8 @@ export default function RegisterPhonePage() {
     mode: "onSubmit",
     reValidateMode: "onChange",
   });
+  const mobile = useWatch({ control: form.control, name: "mobile" });
+  const complete = isMobileComplete(mobile ?? "") && !form.formState.errors.mobile;
   const loading = registration.request.status === "loading";
 
   if (registration.stage.step === "code") return <Navigate to="/register/verify-code" replace />;
@@ -53,10 +55,11 @@ export default function RegisterPhonePage() {
               placeholder="شماره موبایلت رو وارد کن"
               aria-required="true"
               readOnly={loading}
+              complete={complete}
               error={form.formState.errors.mobile?.message}
               {...form.register("mobile", { validate: validateMobile })}
             />
-            <AuthSubmitButton loading={loading} variant="brand">ارسال کد تأیید</AuthSubmitButton>
+            <AuthSubmitButton loading={loading} complete={complete} variant="brand">ارسال کد تأیید</AuthSubmitButton>
             <RegistrationFeedback />
             <p className="text-center text-label leading-relaxed text-login-muted">
               قبلاً عضو شدی؟{" "}

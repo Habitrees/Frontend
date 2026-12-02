@@ -60,7 +60,7 @@ export function OtpInput({
           <input
             key={index}
             ref={(element) => { inputs.current[index] = element; }}
-            className={`h-[54px] w-full min-w-0 rounded-xl border bg-input-surface text-center text-body text-login-text outline-none transition-[border-color,box-shadow] duration-200 ${error ? "border-feedback-error focus:border-feedback-error focus:ring-2 focus:ring-feedback-error/15" : `${digit ? "border-sage" : "border-input-border"} hover:border-sage-border focus:border-login-primary focus:ring-2 focus:ring-login-primary/20`}`}
+            className={`h-[54px] w-full min-w-0 rounded-xl border bg-input-surface text-center text-body text-login-text outline-none transition-[border-color,box-shadow] duration-200 ${error ? "border-feedback-error focus:border-feedback-error focus:ring-2 focus:ring-feedback-error/15" : `${digit ? "border-sage-dark focus:ring-sage-dark/20" : "border-login-primary focus:ring-login-primary/20"} focus:ring-2`}`}
             aria-label={`رقم ${index + 1} کد پیامکی`}
             aria-required="true"
             aria-invalid={Boolean(error)}
@@ -97,7 +97,7 @@ export function OtpInput({
           />
         ))}
       </div>
-      {error && <p id={errorId} role="alert" className="mt-2 text-caption text-feedback-error">{error}</p>}
+      {error && <p id={errorId} role="alert" className="mt-2 text-label font-semibold text-feedback-error">{error}</p>}
     </fieldset>
   );
 }

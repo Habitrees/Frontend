@@ -24,7 +24,9 @@ export default function ResetPasswordPage() {
     reValidateMode: "onChange",
   });
   const loading = recovery.request.status === "loading";
-  const newPasswordValue = useWatch({ control: form.control, name: "newPassword" });
+  const { newPassword: newPasswordValue, confirmPassword } = useWatch({ control: form.control });
+  const passwordComplete = validatePassword(newPasswordValue ?? "") === true && !form.formState.errors.newPassword;
+  const confirmationComplete = Boolean(confirmPassword) && confirmPassword === newPasswordValue && !form.formState.errors.confirmPassword;
 
   if (recovery.stage.step !== "password") {
     return <Navigate to={recovery.stage.step === "code" ? "/verify-reset-code" : "/forgot-password"} replace />;
@@ -58,6 +60,7 @@ export default function ResetPasswordPage() {
             aria-required="true"
             aria-describedby={`${passwordId}-requirements`}
             readOnly={loading}
+            complete={passwordComplete}
             error={form.formState.errors.newPassword?.message}
             {...form.register("newPassword", {
               validate: (value) => validatePassword(value, "رمز عبور جدید"),
@@ -73,6 +76,7 @@ export default function ResetPasswordPage() {
               autoComplete="new-password"
               aria-required="true"
               readOnly={loading}
+              complete={confirmationComplete}
               error={form.formState.errors.confirmPassword?.message}
               {...form.register("confirmPassword", {
                 validate: (value) => !value
@@ -81,7 +85,7 @@ export default function ResetPasswordPage() {
               })}
             />
           </div>
-          <div className="mt-9"><AuthSubmitButton loading={loading}>ورود به habitree</AuthSubmitButton></div>
+          <div className="mt-9"><AuthSubmitButton loading={loading} complete={passwordComplete && confirmationComplete}>ورود</AuthSubmitButton></div>
           <RecoveryFeedback />
         </form>
       </div>

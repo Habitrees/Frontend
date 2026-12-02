@@ -10,7 +10,7 @@ test.beforeEach(async ({ page }) => {
 
 test("login validates required fields and focuses the first invalid input", async ({ page }) => {
   await page.goto("/login");
-  await page.getByRole("button", { name: "ورود به habitree", exact: true }).click();
+  await page.getByRole("button", { name: "ورود", exact: true }).click();
   await expect(page.getByText("شماره موبایل را وارد کن.", { exact: true })).toBeVisible();
   await expect(page.getByText("رمز عبور را وارد کن.", { exact: true })).toBeVisible();
   await expect(page.getByLabel("شماره موبایل", { exact: true })).toBeFocused();
@@ -39,7 +39,7 @@ for (const rememberMe of [false, true]) {
     }
     await page.getByLabel("شماره موبایل", { exact: true }).fill("۰۹۱۲۳۴۵۶۷۸۹");
     await page.getByLabel("رمز عبور", { exact: true }).fill("some-password");
-    await page.getByRole("button", { name: "ورود به habitree", exact: true }).click();
+    await page.getByRole("button", { name: "ورود", exact: true }).click();
     await expect(page).toHaveURL(/\/$/);
     expect(loginBodies).toEqual([{ phone: "09123456789", password: "some-password", remember_me: rememberMe }]);
     expect(csrfHeaders).toEqual([csrfToken]);
@@ -56,7 +56,7 @@ test("login delegates phone validity to Django and shows its field error", async
   await page.goto("/login");
   await page.getByLabel("شماره موبایل", { exact: true }).fill("123");
   await page.getByLabel("رمز عبور", { exact: true }).fill("some-password");
-  await page.getByRole("button", { name: "ورود به habitree", exact: true }).click();
+  await page.getByRole("button", { name: "ورود", exact: true }).click();
   await expect(page.getByRole("alert")).toHaveText("شماره موبایل معتبر نیست.");
   await expect(page).toHaveURL(/\/login$/);
   expect(loginBodies).toEqual([{ phone: "123", password: "some-password", remember_me: false }]);
@@ -67,7 +67,7 @@ test("login does not report success when Django rejects CSRF", async ({ page }) 
   await page.goto("/login");
   await page.getByLabel("شماره موبایل", { exact: true }).fill("09123456789");
   await page.getByLabel("رمز عبور", { exact: true }).fill("some-password");
-  await page.getByRole("button", { name: "ورود به habitree", exact: true }).click();
+  await page.getByRole("button", { name: "ورود", exact: true }).click();
   await expect(page.getByRole("alert")).toContainText("بررسی امنیتی درخواست ورود انجام نشد");
   await expect(page).toHaveURL(/\/login$/);
 });
@@ -83,9 +83,22 @@ test("login handles wrong credentials and rate limiting without false success", 
   await page.goto("/login");
   await page.getByLabel("شماره موبایل", { exact: true }).fill("09123456789");
   await page.getByLabel("رمز عبور", { exact: true }).fill("incorrect-password");
-  await page.getByRole("button", { name: "ورود به habitree", exact: true }).click();
-  await expect(page.getByRole("alert")).toContainText("شماره موبایل یا رمز عبور صحیح نیست");
-  await page.getByRole("button", { name: "ورود به habitree", exact: true }).click();
+  await page.getByRole("button", { name: "ورود", exact: true }).click();
+  const alert = page.getByRole("alert");
+  await expect(alert).toContainText("شماره موبایل یا رمز عبور صحیح نیست");
+  await expect(alert).toBeVisible();
+  await expect(alert).toHaveClass(/text-body/);
+  const password = page.getByLabel("رمز عبور", { exact: true });
+  const submit = page.getByRole("button", { name: "ورود", exact: true });
+  const [fieldBox, alertBox, buttonBox] = await Promise.all([
+    password.boundingBox(), alert.boundingBox(), submit.boundingBox(),
+  ]);
+  expect(fieldBox).not.toBeNull();
+  expect(alertBox).not.toBeNull();
+  expect(buttonBox).not.toBeNull();
+  expect(alertBox!.y).toBeGreaterThan(fieldBox!.y + fieldBox!.height);
+  expect(alertBox!.y + alertBox!.height).toBeLessThan(buttonBox!.y);
+  await page.getByRole("button", { name: "ورود", exact: true }).click();
   await expect(page.getByRole("alert")).toContainText("تعداد تلاش‌های ورود");
   await expect(page.getByRole("status")).toHaveCount(0);
 });
@@ -212,7 +225,42 @@ test("login exposes browser autofill metadata and supports international phone f
   // Do not truncate foreign numbers; enforce only the backend's length limit.
   await phone.fill("1".repeat(33));
   await password.fill("a-password");
-  await page.getByRole("button", { name: "ورود به habitree", exact: true }).click();
+  await page.getByRole("button", { name: "ورود", exact: true }).click();
   await expect(page.getByText("شماره موبایل حداکثر ۳۲ کاراکتر است.")).toBeVisible();
   await expect(page.getByText(/با خیال راحت|خیالت راحت|اطلاعاتت پیش ما/)).toHaveCount(0);
+});
+
+
+test("login fields and submit change from burgundy to green only when locally complete", async ({ page }) => {
+  await page.goto("/login");
+  const phone = page.getByLabel("شماره موبایل", { exact: true });
+  const password = page.getByLabel("رمز عبور", { exact: true });
+  const submit = page.getByRole("button", { name: "ورود", exact: true });
+  const phoneFrame = page.locator("[data-field-state]").filter({ has: phone });
+  const passwordFrame = page.locator("[data-field-state]").filter({ has: password });
+  const colors = await page.evaluate(() => {
+    const probe = document.createElement("span");
+    document.body.append(probe);
+    probe.style.color = "var(--login-primary)";
+    const incomplete = getComputedStyle(probe).color;
+    probe.style.color = "var(--sage-dark)";
+    const complete = getComputedStyle(probe).color;
+    probe.remove();
+    return { incomplete, complete };
+  });
+  await expect(phoneFrame).toHaveCSS("border-top-color", colors.incomplete);
+  await expect(passwordFrame).toHaveCSS("border-top-color", colors.incomplete);
+  await expect(submit).toHaveCSS("background-color", colors.incomplete);
+  await phone.fill("0912");
+  await expect(phoneFrame).toHaveAttribute("data-field-state", "incomplete");
+  await phone.fill("09123456789");
+  await expect(phoneFrame).toHaveCSS("border-top-color", colors.complete);
+  await expect(submit).toHaveAttribute("data-form-complete", "false");
+  await password.fill("some-password");
+  await expect(passwordFrame).toHaveCSS("border-top-color", colors.complete);
+  await expect(submit).toHaveCSS("background-color", colors.complete);
+  await password.clear();
+  await expect(submit).toHaveCSS("background-color", colors.incomplete);
+  await expect(passwordFrame).toHaveCSS("border-top-color", colors.incomplete);
+  await expect(submit).toBeEnabled();
 });

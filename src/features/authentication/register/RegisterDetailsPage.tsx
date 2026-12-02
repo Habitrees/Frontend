@@ -43,7 +43,12 @@ export default function RegisterDetailsPage() {
     mode: "onSubmit",
     reValidateMode: "onChange",
   });
-  const passwordValue = useWatch({ control: form.control, name: "password" });
+  const { fullName, username, password: passwordValue, confirmPassword, acceptTerms } = useWatch({ control: form.control });
+  const nameComplete = validateRegistrationName(fullName ?? "") === true && !form.formState.errors.fullName;
+  const usernameComplete = validateRegistrationUsername(username ?? "") === true && !form.formState.errors.username;
+  const passwordComplete = validateRegistrationPassword(passwordValue ?? "") === true && !form.formState.errors.password;
+  const confirmationComplete = Boolean(confirmPassword) && confirmPassword === passwordValue && !form.formState.errors.confirmPassword;
+  const complete = nameComplete && usernameComplete && passwordComplete && confirmationComplete && Boolean(acceptTerms);
 
   if (registration.stage.step === "phone") return <Navigate to="/register" replace />;
   if (registration.stage.step === "code") return <Navigate to="/register/verify-code" replace />;
@@ -107,6 +112,7 @@ export default function RegisterDetailsPage() {
               icon={<UserRound size={19} strokeWidth={1.7} />}
               aria-required="true"
               readOnly={loading}
+              complete={nameComplete}
               error={form.formState.errors.fullName?.message}
               {...form.register("fullName", { validate: validateRegistrationName })}
             />
@@ -123,6 +129,7 @@ export default function RegisterDetailsPage() {
                 icon={<AtSign size={19} strokeWidth={1.7} />}
                 aria-required="true"
                 readOnly={loading}
+                complete={usernameComplete}
                 error={form.formState.errors.username?.message}
                 {...form.register("username", { validate: validateRegistrationUsername })}
               />
@@ -138,6 +145,7 @@ export default function RegisterDetailsPage() {
                 aria-required="true"
                 aria-describedby={`${passwordId}-requirements`}
                 readOnly={loading}
+                complete={passwordComplete}
                 error={form.formState.errors.password?.message}
                 {...form.register("password", {
                   validate: validateRegistrationPassword,
@@ -154,6 +162,7 @@ export default function RegisterDetailsPage() {
               autoComplete="new-password"
               aria-required="true"
               readOnly={loading}
+              complete={confirmationComplete}
               error={form.formState.errors.confirmPassword?.message}
               {...form.register("confirmPassword", {
                 validate: (value) => !value
@@ -176,7 +185,7 @@ export default function RegisterDetailsPage() {
                   validate: (accepted) => accepted || "برای ساخت حساب، پذیرش قوانین ضروری است.",
                 })}
               />
-              <span aria-hidden="true" className="flex size-[18px] shrink-0 items-center justify-center rounded-[5px] border border-input-border bg-input-surface text-on-primary peer-checked:border-sage-dark peer-checked:bg-sage-dark peer-focus-visible:outline-2 peer-focus-visible:outline-offset-4 peer-focus-visible:outline-login-primary [&>svg]:invisible peer-checked:[&>svg]:visible">
+              <span aria-hidden="true" className="flex size-[18px] shrink-0 items-center justify-center rounded-[5px] border border-login-primary bg-input-surface text-on-primary peer-checked:border-sage-dark peer-checked:bg-sage-dark peer-focus-visible:outline-2 peer-focus-visible:outline-offset-4 peer-focus-visible:outline-login-primary [&>svg]:invisible peer-checked:[&>svg]:visible">
                 <Check size={13} strokeWidth={2.5} />
               </span>
               <span>با قوانین habitree و حریم خصوصی موافقم.</span>
@@ -188,7 +197,7 @@ export default function RegisterDetailsPage() {
             )}
           </div>
 
-          <AuthSubmitButton loading={loading} variant="brand" className="register-submit-button">
+          <AuthSubmitButton loading={loading} complete={complete} variant="brand" className="register-submit-button">
             ساخت حساب کاربری
             <ArrowLeft size={17} aria-hidden="true" />
           </AuthSubmitButton>

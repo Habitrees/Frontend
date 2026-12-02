@@ -4,10 +4,7 @@ import { UserRound } from "lucide-react";
 import { Input } from "../../../../shared/components/Input";
 import { normalizePhone } from "../../../../shared/utils/phone";
 
-type PhoneNumberInputProps = Omit<
-  ComponentProps<typeof Input>,
-  "type" | "icon" | "inputMode" | "hint"
->;
+type PhoneNumberInputProps = Omit<ComponentProps<typeof Input>, "type" | "icon" | "inputMode" | "hint">;
 
 export function PhoneNumberInput({
   autoComplete = "tel",
@@ -15,9 +12,7 @@ export function PhoneNumberInput({
   onInput,
   ...props
 }: PhoneNumberInputProps) {
-  const [value, setValue] = useState(() =>
-    normalizePhone(String(props.value ?? props.defaultValue ?? ""))
-  );
+  const [value, setValue] = useState(() => normalizePhone(String(props.value ?? props.defaultValue ?? "")));
 
   function updateInput(input: HTMLInputElement) {
     // Normalize digit scripts, but do not strip +, country codes or formatting.
@@ -27,21 +22,18 @@ export function PhoneNumberInput({
     setValue(cleaned);
   }
 
-  const handleInput: NonNullable<PhoneNumberInputProps["onInput"]> = (
-    event
-  ) => {
+  const handleInput: NonNullable<PhoneNumberInputProps["onInput"]> = (event) => {
     updateInput(event.currentTarget);
     onInput?.(event);
   };
+
   function handleChange(event: ChangeEvent<HTMLInputElement>) {
     updateInput(event.currentTarget);
     onChange?.(event);
   }
 
   const hint = /^09\d{0,8}$/.test(value)
-    ? `شماره موبایل ایران معمولاً ۱۱ رقم است (الان ${value.length.toLocaleString(
-        "fa-IR"
-      )} رقم).`
+    ? `شماره موبایل ایران معمولاً ۱۱ رقم است (الان ${value.length.toLocaleString("fa-IR")} رقم).`
     : undefined;
 
   return (

@@ -50,7 +50,9 @@ test("registration verifies OTP before details and sends only a registration tok
 
   await page.goto("/register");
   const phone = page.getByLabel("شماره موبایل", { exact: true });
-  await page.getByRole("button", { name: "ارسال کد تأیید" }).click();
+  const send = page.getByRole("button", { name: "ارسال کد تأیید" });
+  await expect(send).toHaveAttribute("data-form-complete", "false");
+  await send.click();
   await expect(page.getByRole("alert")).toHaveText("شماره موبایل را وارد کن.");
   await phone.fill("123");
   await page.getByRole("button", { name: "ارسال کد تأیید" }).click();
@@ -58,21 +60,35 @@ test("registration verifies OTP before details and sends only a registration tok
   expect(sendBodies).toEqual([{ phone: "123" }]);
 
   await phone.fill("۰۹۱۲۳۴۵۶۷۸۹");
-  await page.getByRole("button", { name: "ارسال کد تأیید" }).click();
+  await expect(send).toHaveAttribute("data-form-complete", "true");
+  await send.click();
   await expect(page).toHaveURL(/\/register\/verify-code$/);
   expect(sendBodies).toEqual([{ phone: "123" }, { phone: "09123456789" }]);
   expect(verifyBodies).toEqual([]);
 
   const otpInput = page.getByRole("textbox", { name: "رقم 1 کد پیامکی" });
+  const verify = page.getByRole("button", { name: "ادامه و تکمیل اطلاعات" });
+  await expect(verify).toHaveAttribute("data-form-complete", "false");
   await otpInput.fill("123");
+  await expect(otpInput).toHaveClass(/border-sage-dark/);
+  await expect(page.getByRole("textbox", { name: "رقم 4 کد پیامکی" })).toHaveClass(/border-login-primary/);
+  await expect(verify).toHaveAttribute("data-form-complete", "false");
   expect(verifyBodies).toEqual([]);
   await otpInput.fill("072617");
   await expect(page).toHaveURL(/\/register\/details$/);
   expect(verifyBodies).toEqual([{ phone: "09123456789", code: "072617" }]);
   expect(completeBodies).toEqual([]);
 
+  const create = page.getByRole("button", { name: "ساخت حساب کاربری" });
+  await expect(create).toHaveAttribute("data-form-complete", "false");
   await completeDetails(page);
-  await page.getByRole("button", { name: "ساخت حساب کاربری" }).click();
+  await expect(create).toHaveAttribute("data-form-complete", "true");
+  const confirmation = page.getByLabel("تکرار رمز عبور", { exact: true });
+  await confirmation.fill("different-password");
+  await expect(create).toHaveAttribute("data-form-complete", "false");
+  await confirmation.fill("habitree123");
+  await expect(create).toHaveAttribute("data-form-complete", "true");
+  await create.click();
   await expect(page).toHaveURL(/\/$/);
   expect(csrfHeaders).toEqual([csrfToken]);
   expect(completeBodies).toHaveLength(1);

@@ -67,7 +67,7 @@ export default function VerifyOtpPage() {
             }}
           />
           <div className="mt-10">
-            <AuthSubmitButton loading={loading} disabled={expired}>تأیید و ادامه</AuthSubmitButton>
+            <AuthSubmitButton loading={loading} complete={!expired && /^\d{6}$/.test(digits.join(""))} disabled={expired}>تأیید و ادامه</AuthSubmitButton>
           </div>
           {challenge && (
             <OtpResendControls

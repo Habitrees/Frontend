@@ -28,7 +28,7 @@ for (const rememberMe of [false, true]) {
     const loginResponsePromise = page.waitForResponse((response) =>
       new URL(response.url()).pathname === "/api/auth/login/" && response.request().method() === "POST",
     );
-    await page.getByRole("button", { name: "ورود به habitree", exact: true }).click();
+    await page.getByRole("button", { name: "ورود", exact: true }).click();
     const loginResponse = await loginResponsePromise;
     expect(loginResponse.status()).toBe(200);
     await expect(page).toHaveURL(/\/$/);

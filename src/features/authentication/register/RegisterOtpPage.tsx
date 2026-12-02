@@ -81,7 +81,7 @@ export default function RegisterOtpPage() {
             }}
           />
           <div className="mt-10">
-            <AuthSubmitButton loading={loading} disabled={expired} variant="brand">
+            <AuthSubmitButton loading={loading} complete={!expired && /^\d{6}$/.test(digits.join(""))} disabled={expired} variant="brand">
               ادامه و تکمیل اطلاعات
             </AuthSubmitButton>
           </div>
