@@ -1,75 +1,35 @@
-# React + TypeScript + Vite
+# Habitree Frontend
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+Habitree helps users build habits and follow their progress. The frontend uses React, TypeScript, Vite and Tailwind CSS.
 
-Currently, two official plugins are available:
+## Getting started
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+Requires Node.js 22 and npm.
 
-## React Compiler
-
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
-
-## Expanding the ESLint configuration
-
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
-
-```js
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
-
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
-
+```bash
+npm ci
+npm run dev
 ```
 
-You can also install [eslint-plugin-react-x](https://npmx.dev/package/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://npmx.dev/package/eslint-plugin-react-dom) for React-specific lint rules:
+Open the URL printed by Vite. The current My Habits implementation is available at `/my-habits`; `/` redirects to it. It uses in-memory demo data and does not require a backend. Changes are reset on refresh.
 
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
+## Development checks
 
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
-
+```bash
+npx playwright install chromium
+npm run lint
+npm run build
+npm run test:e2e
 ```
+
+The Playwright configuration starts the development server and writes an HTML report to `playwright-report/`. GitHub Actions runs the frontend checks and uploads test artifacts. Do not commit local environment files, dependencies, build output or test reports.
+
+## Documentation
+
+- [My Habits — functionality, architecture and integration](docs/my-habits.md)
+- [Frontend Docker](docs/frontend-docker.md)
+- [Design reference (Figma)](https://www.figma.com/design/XtaN3iBwuZM6Y2f7vfJVfC/Habitree?node-id=92-42458)
+
+## Contributing
+
+Create a feature or fix branch from `develop`, use Conventional Commits, and submit a pull request with passing checks and a review before merging.
