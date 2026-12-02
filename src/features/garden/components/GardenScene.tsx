@@ -9,12 +9,12 @@ import {
 
 import { GardenHabitPicker } from "./GardenHabitPicker";
 import { AnimatedPlant } from "./AnimatedPlant";
-import { GardenIcon } from "./GardenLayout";
+
 
 // موقعیت پنج گیاه در باغچه
 const positions = [
   // نوشیدن آب
-  "left-[62%] top-[70px] flex-col-reverse max-[700px]:left-[51%] max-[700px]:top-[60px]",
+  "left-[60%] top-[60px] flex-col-reverse max-[700px]:left-[51%] max-[700px]:top-[60px]",
 
   // مطالعه روزانه
   "left-[15%] top-[262px] max-[700px]:left-[2%] max-[700px]:top-[288px]",
@@ -78,10 +78,10 @@ export function GardenScene({
       />
 
       {/* Garden Info */}
-      <div className="absolute top-4 left-4 flex items-center gap-2 rounded-full bg-[#fffcf9] px-3 py-[6px] text-[12px] leading-[1.9] text-[#526f60] [direction:rtl] max-[700px]:top-3 max-[700px]:left-3 max-[700px]:px-[9px] max-[700px]:py-[5px] max-[700px]:text-[10px]">
+      {/* <div className="absolute top-4 left-4 flex items-center gap-2 rounded-full bg-[#fffcf9] px-3 py-[6px] text-[12px] leading-[1.9] text-[#526f60] [direction:rtl] max-[700px]:top-3 max-[700px]:left-3 max-[700px]:px-[9px] max-[700px]:py-[5px] max-[700px]:text-[10px]">
         <GardenIcon file="77dbd.svg" size={16} />
         <span>باغچه سارا • نور ملایم صبح</span>
-      </div>
+      </div> */}
 
       {/* Three Dots */}
       <button

@@ -18,13 +18,13 @@ export function GardenSidebar() {
       className="flex min-h-[100dvh] w-56 flex-[0_0_224px] flex-col items-stretch border-l border-[#e9dfdf] bg-white max-[1100px]:hidden"
       aria-label="منوی اصلی"
     >
-      <div className="min-h-[508px] px-6 pt-[42px] pb-6">
-        <div className="mb-7 flex items-center gap-[10px] text-[22px] leading-none font-extrabold text-[#8d425c] [direction:ltr]">
+      <div className="min-h-[508px] px-6 pt-6 pb-6">
+        {/* <div className="mb-7 flex items-center gap-[10px] text-[22px] leading-none font-extrabold text-[#8d425c] [direction:ltr]">
           <span>habitree</span>
           <span className="grid h-[42px] w-[42px] place-items-center rounded-[14px] bg-[#8d425c]">
             <GardenIcon file="73806.svg" size={26} />
           </span>
-        </div>
+        </div> */}
         <nav className="flex flex-col gap-2">
           {navigation.map((item) => (
             <a
