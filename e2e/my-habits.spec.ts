@@ -1,139 +1,117 @@
-import { expect, test, type Page } from '@playwright/test';
+import { test, expect, habit, TODAY } from './fixtures/habits-api';
 
-const cards = (page: Page) => page.getByTestId('habit-card');
-const card = (page: Page, title: string) => page.getByRole('article', { name: title, exact: true });
-const tab = (page: Page, name: RegExp) => page.getByRole('group', { name: 'نمایش عادت‌ها' }).getByRole('button', { name });
-const checkIn = (page: Page, title: string) => card(page, title).getByRole('button', { name: /ثبت انجام امروز/ });
-const waterTitle = 'نوشیدن آب';
+test.describe('My Habits - core user flows', () => {
+  test('loads authenticated habits, counts and server-confirmed metrics', async ({ page, habitsApi }) => {
+    await page.goto('/');
+    await expect(page).toHaveURL(/\/my-habits$/);
+    await expect(page.getByRole('heading', { level: 1, name: 'عادت‌های من' })).toBeVisible();
+    await expect(page.getByRole('article')).toHaveCount(3);
+    const study = page.getByRole('article', { name: 'مطالعه', exact: true });
+    await expect(study.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '20');
+    await expect(study.getByText('۲ از ۱۰ نوبت')).toBeVisible();
+    await expect(study.getByText('۲ روز', { exact: true })).toBeVisible();
+    await expect(page.getByRole('group', { name: 'نمایش عادت‌ها' }).getByRole('button', { name: /امروز/ })).toHaveText(/۳/);
+    expect(habitsApi.queries).toContainEqual({ filter: 'today', ordering: 'newest' });
+    expect(habitsApi.authorizedReads).toBeGreaterThan(0);
+  });
 
-async function openAction(page: Page, title: string, action: 'ویرایش' | 'حذف') {
-  const habit = card(page, title);
-  await habit.getByRole('button', { name: `عملیات ${title}` }).click();
-  await habit.getByRole('button', { name: `${action} ${title}` }).click();
-}
-
-test.describe('My Habits — user flows', () => {
-  test.beforeEach(async ({ page }) => {
-    await page.emulateMedia({ reducedMotion: 'reduce' });
-    await page.clock.setFixedTime(new Date(2026, 10, 24, 12));
+  test('records a due habit, refreshes progress and lets the user undo the check-in', async ({ page, habitsApi }) => {
     await page.goto('/my-habits');
-    await expect(page.getByRole('heading', { name: 'عادت‌های من', level: 1 })).toBeVisible();
-    await expect(card(page, waterTitle)).toBeVisible();
+    const study = page.getByRole('article', { name: 'مطالعه', exact: true });
+    await study.getByRole('button', { name: 'ثبت عملکرد امروز برای مطالعه' }).click();
+    await expect(study.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '30');
+    await expect(study.getByText('۳ از ۱۰ نوبت')).toBeVisible();
+    await expect(study.getByText('۳ روز', { exact: true })).toBeVisible();
+    await expect(page.getByRole('article').last()).toHaveAttribute('aria-label', 'مطالعه');
+    expect(habitsApi.mutations).toEqual([{ method: 'PUT', path: `/api/challenges/3/logs/${TODAY}/`, body: {} }]);
+
+    await page.reload();
+    await expect(study.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '30');
+    await study.getByRole('button', { name: 'لغو ثبت عملکرد امروز برای مطالعه' }).click();
+    await expect(study.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '20');
+    await expect(study.getByRole('button', { name: 'ثبت عملکرد امروز برای مطالعه' })).toBeEnabled();
+    expect(habitsApi.mutations).toEqual([
+      { method: 'PUT', path: `/api/challenges/3/logs/${TODAY}/`, body: {} },
+      { method: 'DELETE', path: `/api/challenges/3/logs/${TODAY}/`, body: null },
+    ]);
   });
 
-  test('shows due habits, upcoming habits and completed periods', async ({ page }) => {
-    await expect(tab(page, /^امروز/)).toHaveAttribute('aria-pressed', 'true');
-    await expect(card(page, 'چالش مطالعهٔ دوستان')).toBeVisible();
-    await expect(card(page, 'ورزش صبحگاهی')).toHaveCount(0);
-    await expect(card(page, 'چالش مراقبه')).toHaveCount(0);
-
-    await tab(page, /^همه/).click();
-    const exercise = card(page, 'ورزش صبحگاهی');
-    await expect(exercise).toContainText('نوبت بعد');
-    await expect(exercise).toContainText('موعد نرسیده');
-    await expect(checkIn(page, 'ورزش صبحگاهی')).toHaveCount(0);
-    await page.getByRole('button', { name: 'بعدی', exact: true }).click();
-    await expect(card(page, 'چالش مراقبه')).toBeVisible();
-    await expect(page.getByRole('button', { name: 'بعدی', exact: true })).toBeDisabled();
-    await page.getByRole('button', { name: 'قبلی', exact: true }).click();
-    await expect(exercise).toBeVisible();
-
-    await tab(page, /^تکمیل‌شده/).click();
-    await expect(card(page, 'چالش مراقبه')).toContainText('دوره تکمیل شد');
-    await expect(card(page, 'مطالعهٔ روزانه')).toHaveCount(0);
-    await expect(cards(page)).toHaveCount(1);
+  test('records a negative binary habit using the server-confirmed success result', async ({ page, habitsApi }) => {
+    await page.goto('/my-habits');
+    const soda = page.getByRole('article', { name: 'ترک نوشابه' });
+    await soda.getByRole('button', { name: 'ثبت عملکرد امروز برای ترک نوشابه' }).click();
+    await expect(soda.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '10');
+    await expect(soda.getByRole('button', { name: 'لغو ثبت عملکرد امروز برای ترک نوشابه' })).toBeEnabled();
+    expect(habitsApi.mutations).toEqual([{ method: 'PUT', path: `/api/challenges/1/logs/${TODAY}/`, body: {} }]);
   });
 
-  test('records completion, updates progress, reorders and supports undo', async ({ page }) => {
-    const habit = card(page, waterTitle);
-    const button = checkIn(page, waterTitle);
-    const progress = habit.getByRole('progressbar');
-    await expect(button).toHaveAttribute('aria-pressed', 'false');
-    await expect(progress).toHaveAttribute('aria-valuenow', '50');
-    await button.click();
-    await expect(button).toHaveAttribute('aria-pressed', 'true');
-    await expect(progress).toHaveAttribute('aria-valuenow', '53');
-    const pending = ['کمتر استفاده‌کردن از شبکه‌های اجتماعی', 'چالش مطالعهٔ دوستان'];
-    await expect.poll(async () => {
-      const order = await cards(page).evaluateAll(elements => elements.map(element => element.getAttribute('aria-label')));
-      return pending.every(title => order.indexOf(title) >= 0 && order.indexOf(title) < order.indexOf(waterTitle));
-    }).toBe(true);
-    await button.click();
-    await expect(button).toHaveAttribute('aria-pressed', 'false');
-    await expect(progress).toHaveAttribute('aria-valuenow', '50');
-    await expect(cards(page).first()).toHaveAttribute('aria-label', waterTitle);
+  test('switches filters and shows a future due date without a check-in action', async ({ page, habitsApi }) => {
+    await page.goto('/my-habits');
+    const tabs = page.getByRole('group', { name: 'نمایش عادت‌ها' });
+    await expect(page.getByRole('article')).toHaveCount(3);
+    await expect(page.getByRole('article', { name: 'پیاده‌روی هفتگی' })).toHaveCount(0);
+    await tabs.getByRole('button', { name: /همه/ }).click();
+    await expect(page.getByRole('article')).toHaveCount(5);
+    const walking = page.getByRole('article', { name: 'پیاده‌روی هفتگی' });
+    await expect(walking.getByText('۳ روز تا موعد بعدی')).toBeVisible();
+    await expect(walking.getByText(/نوبت بعد: شنبه ۱۴ آذر/)).toBeVisible();
+    await expect(walking.getByRole('button', { name: /ثبت عملکرد/ })).toHaveCount(0);
+    await tabs.getByRole('button', { name: /تکمیل‌شده/ }).click();
+    await expect(page.getByRole('article')).toHaveCount(1);
+    await expect(page.getByRole('article', { name: 'دوره تکمیل‌شده' }).getByRole('progressbar')).toHaveAttribute('aria-valuenow', '100');
+    expect(habitsApi.queries).toContainEqual({ filter: 'all', ordering: 'newest' });
+    expect(habitsApi.queries).toContainEqual({ filter: 'completed', ordering: 'newest' });
+    expect(habitsApi.mutations).toEqual([]);
   });
 
-  test('sorts habits by creation date while keeping completed check-ins last', async ({ page }) => {
-    const trigger = page.getByRole('button', { name: 'مرتب‌سازی جدیدترین' });
-    await trigger.focus();
-    await page.keyboard.press('ArrowDown');
-    await expect(page.getByRole('listbox', { name: 'مرتب‌سازی' })).toBeVisible();
-    await page.getByRole('option', { name: 'قدیمی‌ترین' }).click();
-    await expect(cards(page).first()).toHaveAttribute('aria-label', 'چالش مطالعهٔ دوستان');
-    await expect(cards(page).last()).toHaveAttribute('aria-label', 'مطالعهٔ روزانه');
+  test('requests each sort order and displays the returned order', async ({ page, habitsApi }) => {
+    // Distinguish progress and streak ordering so the options cannot pass by coincidence.
+    habitsApi.habits = habitsApi.habits.map(h => h.id === 1 ? { ...h, progress_percentage: 30, completed_periods: 3, current_streak: 0, best_streak: 3 } : h);
+    await page.goto('/my-habits');
+    const titles = page.getByRole('article').getByRole('heading', { level: 3 });
+    const trigger = page.getByRole('button', { name: /مرتب‌سازی/ });
+    await expect(titles).toHaveText(['مطالعه', 'ورزش', 'ترک نوشابه']);
+    for (const [label, ordering, expected] of [
+      ['قدیمی‌ترین', 'oldest', ['ترک نوشابه', 'ورزش', 'مطالعه']],
+      ['بیشترین پیشرفت', 'progress', ['ترک نوشابه', 'مطالعه', 'ورزش']],
+      ['بیشترین استمرار', 'streak', ['مطالعه', 'ورزش', 'ترک نوشابه']],
+      ['جدیدترین', 'newest', ['مطالعه', 'ورزش', 'ترک نوشابه']],
+    ] as const) {
+      await trigger.click();
+      await page.getByRole('option', { name: label, exact: true }).click();
+      await expect.poll(() => habitsApi.queries.at(-1)).toEqual({ filter: 'today', ordering });
+      await expect(titles).toHaveText([...expected]);
+    }
   });
 
-  test('validates personal habit edits and saves valid changes', async ({ page }) => {
-    await openAction(page, waterTitle, 'ویرایش');
-    const dialog = page.getByRole('dialog', { name: 'ویرایش عادت' });
-    const name = dialog.getByRole('textbox', { name: 'نام عادت' });
-    await name.fill('x');
-    await dialog.getByRole('button', { name: 'ذخیره تغییرات' }).click();
-    await expect(dialog.getByRole('alert')).toContainText('حداقل ۲ حرف');
-    await dialog.getByRole('button', { name: 'انصراف' }).click();
-    await expect(card(page, waterTitle)).toBeVisible();
-    await openAction(page, waterTitle, 'ویرایش');
-    await name.fill('آب کافی');
-    await dialog.getByRole('textbox', { name: 'توضیح کوتاه' }).fill('۸ لیوان در روز');
-    await dialog.getByRole('button', { name: 'ذخیره تغییرات' }).click();
-    await expect(dialog).toHaveCount(0);
-    await expect(card(page, 'آب کافی')).toContainText('۸ لیوان در روز');
-    await expect(card(page, waterTitle)).toHaveCount(0);
+  test('paginates the list and returns to the first page when the filter changes', async ({ page, habitsApi }) => {
+    habitsApi.habits.push(habit(6, 'نوشیدن آب'), habit(7, 'تمرین زبان'), habit(8, 'مدیتیشن'));
+    await page.goto('/my-habits');
+    const cards = page.getByRole('article');
+    const pagination = page.getByRole('navigation', { name: 'صفحه‌بندی عادت‌ها' });
+    await expect(cards).toHaveCount(5);
+    await expect(pagination.getByRole('button', { name: 'قبلی' })).toBeDisabled();
+    await pagination.getByRole('button', { name: 'بعدی' }).click();
+    await expect(cards).toHaveCount(1);
+    await expect(cards.first()).toHaveAttribute('aria-label', 'ترک نوشابه');
+    await expect(pagination.getByRole('button', { name: 'بعدی' })).toBeDisabled();
+    await pagination.getByRole('button', { name: 'قبلی' }).click();
+    await expect(cards).toHaveCount(5);
+    await pagination.getByRole('button', { name: 'بعدی' }).click();
+    await expect(cards).toHaveCount(1);
+    await page.getByRole('group', { name: 'نمایش عادت‌ها' }).getByRole('button', { name: /همه/ }).click();
+    await expect(cards).toHaveCount(5);
+    await expect(pagination.getByRole('button', { name: 'قبلی' })).toBeDisabled();
   });
 
-  test('deletes a personal habit only after confirmation', async ({ page }) => {
-    await openAction(page, waterTitle, 'حذف');
-    const dialog = page.getByRole('dialog', { name: 'حذف عادت' });
-    await expect(dialog).toBeVisible();
-    await page.keyboard.press('Escape');
-    await expect(dialog).toHaveCount(0);
-    await expect(card(page, waterTitle)).toBeVisible();
-    await openAction(page, waterTitle, 'حذف');
-    await dialog.getByRole('button', { name: 'بله، حذف شود' }).click();
-    await expect(card(page, waterTitle)).toHaveCount(0);
-    await tab(page, /^همه/).click();
-    await expect(card(page, waterTitle)).toHaveCount(0);
-  });
-
-  test('group members can record their own progress without managing the shared challenge', async ({ page }) => {
-    const title = 'چالش مطالعهٔ دوستان';
-    const habit = card(page, title);
-    await habit.getByRole('button', { name: `عملیات ${title}` }).click();
-    await expect(habit).toContainText('مدیریت چالش گروهی از بخش گروه‌ها');
-    await expect(habit.getByRole('button', { name: /ویرایش|حذف/ })).toHaveCount(0);
-    await page.keyboard.press('Escape');
-    await checkIn(page, title).click();
-    await expect(checkIn(page, title)).toHaveAttribute('aria-pressed', 'true');
-    await expect(habit.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '40');
-  });
-
-  test('renders user-supplied HTML as text', async ({ page }) => {
-    await openAction(page, waterTitle, 'ویرایش');
-    const dialog = page.getByRole('dialog', { name: 'ویرایش عادت' });
-    const payload = '<img src=x onerror=alert(1)>';
-    await dialog.getByRole('textbox', { name: 'نام عادت' }).fill(payload);
-    await dialog.getByRole('button', { name: 'ذخیره تغییرات' }).click();
-    await expect(card(page, payload).getByRole('heading', { name: payload, exact: true })).toBeVisible();
-    await expect(card(page, payload).locator('[onerror]')).toHaveCount(0);
-  });
-
-  test('allows the daily check-in flow on a small phone', async ({ page }) => {
-    await page.setViewportSize({ width: 390, height: 844 });
-    await expect(card(page, waterTitle)).toBeVisible();
-    await checkIn(page, waterTitle).click();
-    await expect(checkIn(page, waterTitle)).toHaveAttribute('aria-pressed', 'true');
-    await tab(page, /^همه/).click();
-    await expect(card(page, 'ورزش صبحگاهی')).toBeVisible();
+  test('shows an honest empty state for an account without habits', async ({ page, habitsApi }) => {
+    habitsApi.habits = [];
+    await page.goto('/my-habits');
+    await expect(page.getByText(/برای امروز عادتی برنامه‌ریزی نشده/)).toBeVisible();
+    await expect(page.getByRole('article')).toHaveCount(0);
+    await page.getByRole('group', { name: 'نمایش عادت‌ها' }).getByRole('button', { name: /همه/ }).click();
+    await expect(page.getByText('عادتی برای این بخش وجود ندارد.')).toBeVisible();
+    await expect(page.getByRole('article')).toHaveCount(0);
+    await expect(page.getByRole('alert')).toHaveCount(0);
   });
 });

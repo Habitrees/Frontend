@@ -109,7 +109,8 @@ export function HabitsPage({ repository = httpHabitsRepository }: HabitsPageProp
           <section className="habit-list-section" aria-labelledby="habits-list-title" aria-busy={refreshing}>
             <h2 id="habits-list-title" className="sr-only">{status === 'today' ? 'عادت‌های امروز' : status === 'completed' ? 'دوره‌های تکمیل‌شده' : 'همهٔ عادت‌ها'}</h2>
             <div className="habit-list">
-            <AnimatePresence initial={false}>
+            {/* Keep check-in animations within the current list view; navigation must not retain cards from the previous page. */}
+            <AnimatePresence key={`${status}:${sort}:${currentPage}`} initial={false}>
               {displayed.map((habit) => <HabitCard key={habit.id} habit={habit}
                 moving={recordFeedback?.habitId === habit.id && recordFeedback.completed}
                 busy={busyHabitId === habit.id} recordDisabled={actionsDisabled}
