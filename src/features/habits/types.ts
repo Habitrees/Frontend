@@ -17,6 +17,7 @@ export interface HabitReminder { enabled: boolean; time: string | null }
 
 export interface CreateHabitInput {
   title: string;
+  description?: string;
   subtitle: string;
   polarity: HabitPolarity;
   startDate: string;

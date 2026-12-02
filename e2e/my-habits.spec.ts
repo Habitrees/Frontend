@@ -22,14 +22,20 @@ test.describe('My Habits — user flows', () => {
   });
 
 
-  test('creates a habit through all four wizard steps and adds it to the list', async ({ page }) => {
+  test('submits a habit through all four wizard steps (API mocked)', async ({ page }) => {
+    await page.evaluate(() => localStorage.setItem('JWT', 'playwright-test-token'));
+    await page.route('**/api/challenges/', async (route) => {
+      if (route.request().method() !== 'POST') return route.continue();
+      await route.fulfill({ status: 201, contentType: 'application/json', body: JSON.stringify({ id: 999 }) });
+    });
+
     await page.getByRole('button', { name: 'عادت جدید' }).click();
     const dialog = page.getByRole('dialog', { name: 'ساخت عادت جدید' });
     await expect(dialog).toBeVisible();
 
     await dialog.getByRole('textbox', { name: 'نام عادت' }).fill('کتاب خواندن');
     await dialog.getByRole('textbox', { name: 'توضیحات' }).fill('قبل از خواب');
-    await dialog.getByRole('button', { name: 'انتخاب تاریخ شروع' }).click();
+    await dialog.locator('.create-habit-picker-trigger').click();
     await dialog.locator('[data-date="2026-11-25"]').click();
     await dialog.getByRole('button', { name: 'بعدی' }).click();
 
@@ -53,9 +59,9 @@ test.describe('My Habits — user flows', () => {
     await dialog.getByRole('button', { name: 'ساخت عادت' }).click();
 
     await expect(dialog).toHaveCount(0);
-    await expect(card(page, 'کتاب خواندن')).toBeVisible();
-    await expect(card(page, 'کتاب خواندن')).toContainText('قبل از خواب');
-    await expect(page.locator('.page-notice')).toContainText('عادت جدید با موفقیت');
+    await expect(page.locator('.page-notice')).toContainText('عادت با موفقیت در سرور ساخته شد');
+    // لیست عادت‌ها هنوز Mock است و در این برنچ قرار نیست به API متصل شود.
+    await expect(card(page, 'کتاب خواندن')).toHaveCount(0);
   });
 
   test('does not advance when required details have not been confirmed', async ({ page }) => {
@@ -71,7 +77,7 @@ test.describe('My Habits — user flows', () => {
     await page.getByRole('button', { name: 'عادت جدید' }).click();
     const dialog = page.getByRole('dialog', { name: 'ساخت عادت جدید' });
     await dialog.getByRole('textbox', { name: 'نام عادت' }).fill('پیاده‌روی');
-    await dialog.getByRole('button', { name: 'انتخاب تاریخ شروع' }).click();
+    await dialog.locator('.create-habit-picker-trigger').click();
     await dialog.locator('[data-date="2026-11-24"]').click();
     await dialog.getByRole('button', { name: 'بعدی' }).click();
 

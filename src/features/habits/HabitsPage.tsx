@@ -14,6 +14,7 @@ import { useHabits } from './hooks/useHabits';
 import type { CreateHabitInput, Habit, UpdateHabitInput } from './types';
 import type { HabitsRepository } from './services/habitsRepository';
 import { mockHabitsRepository } from './services/mockHabitsRepository';
+import { createHabitOnServer } from './services/createHabitApi';
 import { filterAndSortHabits, paginateHabits, PAGE_SIZE } from './utils/habitFilters';
 import type { HabitSort, HabitStatusFilter } from './utils/habitFilters';
 import { celebrateHabitCompletion } from './utils/celebrateHabitCompletion';
@@ -30,7 +31,9 @@ export interface HabitsPageProps {
 export function HabitsPage({
   repository = mockHabitsRepository, onCreateHabit, onEditHabit,
 }: HabitsPageProps) {
-  const { habits, loading, error, deletingId, updatingId, recordingId, creating, reload, create, record, remove, update } = useHabits(repository);
+  const { habits, loading, error, deletingId, updatingId, recordingId, reload, record, remove, update } = useHabits(repository);
+  const [creating, setCreating] = useState(false);
+  const [createError, setCreateError] = useState<string | null>(null);
   const [sort, setSort] = useState<HabitSort>('newest');
   const [status, setStatus] = useState<HabitStatusFilter>('today');
   const [page, setPage] = useState(1);
@@ -104,15 +107,21 @@ export function HabitsPage({
     editingHabit ? update(editingHabit.id, input) : false;
 
   const saveNewHabit = async (input: CreateHabitInput): Promise<boolean> => {
-    const success = await create(input);
-    if (success) {
-      setStatus('all');
-      setSort('newest');
-      setPage(1);
-      setMenuId(null);
-      setNotice('عادت جدید با موفقیت به فهرست اضافه شد.');
+    setCreating(true);
+    setCreateError(null);
+
+    try {
+      await createHabitOnServer(input);
+      setNotice('عادت با موفقیت در سرور ساخته شد. نمایش عادت‌ها هنوز به API متصل نیست.');
+      return true;
+    } catch (requestError) {
+      setCreateError(requestError instanceof Error
+        ? requestError.message
+        : 'ساخت عادت انجام نشد. دوباره تلاش کن.');
+      return false;
+    } finally {
+      setCreating(false);
     }
-    return success;
   };
 
   const toggleCompletion = async (habit: Habit) => {
@@ -170,7 +179,7 @@ export function HabitsPage({
           <Button className="new-habit" variant="brand" type="button" onClick={() => {
             setNotice(null);
             if (onCreateHabit) onCreateHabit();
-            else setCreateDialogOpen(true);
+            else { setCreateError(null); setCreateDialogOpen(true); }
           }}>
             <Plus size={19} aria-hidden="true" /> عادت جدید
           </Button>
@@ -225,7 +234,7 @@ export function HabitsPage({
 
         {createDialogOpen && <CreateHabitModal
           busy={creating}
-          submitError={error}
+          submitError={createError}
           onDismiss={() => setCreateDialogOpen(false)}
           onSubmit={saveNewHabit}
         />}

@@ -10,8 +10,9 @@ export default defineConfig({
   use: {
     baseURL: "http://127.0.0.1:5173",
     ...devices["Desktop Chrome"],
+    channel: process.env.CI ? undefined : "msedge",
     screenshot: "only-on-failure",
-    video: "retain-on-failure",
+    video: "off",
     trace: "retain-on-failure",
   },
 
