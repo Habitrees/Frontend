@@ -7,9 +7,10 @@ yarn-error.log*
 pnpm-debug.log*
 lerna-debug.log*
 
-node_modules
-dist
-dist-ssr
+# Dependencies and build outputs
+node_modules/
+dist/
+dist-ssr/
 *.local
 
 # Editor directories and files
@@ -22,16 +23,17 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
-.env.local
-.env.*.local
-playwright-report/
-test-results/
-coverage/
-node_modules/
-dist/
 
 # Environment variables
 .env
 .env.*
 !.env.example
 !.env.*.example
+
+# Test reports and coverage
+playwright-report/
+test-results/
+coverage/
+
+# Local archives
+index.zip
