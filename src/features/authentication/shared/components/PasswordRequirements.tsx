@@ -6,7 +6,10 @@ interface PasswordRequirementsProps {
   id?: string;
 }
 
-export function PasswordRequirements({ password, id }: PasswordRequirementsProps) {
+export function PasswordRequirements({
+  password,
+  id,
+}: PasswordRequirementsProps) {
   const requirements = getPasswordRequirements(password);
 
   return (
@@ -21,17 +24,31 @@ export function PasswordRequirements({ password, id }: PasswordRequirementsProps
         <li
           key={requirement.id}
           data-met={requirement.met}
-          className={`flex items-center gap-1 ${requirement.met ? "is-met text-reassurance" : "is-unmet text-login-muted"}`}
+          className={`flex items-center gap-1 ${
+            requirement.met
+              ? "is-met text-reassurance"
+              : "is-unmet text-login-muted"
+          }`}
         >
           {requirement.met ? (
-            <CheckCircle2 className="shrink-0" size={17} strokeWidth={2.7} aria-hidden="true" />
+            <CheckCircle2
+              className="shrink-0"
+              size={17}
+              strokeWidth={2.7}
+              aria-hidden="true"
+            />
           ) : (
-            <Circle className="shrink-0" size={16} strokeWidth={1.8} aria-hidden="true" />
+            <Circle
+              className="shrink-0"
+              size={16}
+              strokeWidth={1.8}
+              aria-hidden="true"
+            />
           )}
           <span>{requirement.label}</span>
         </li>
       ))}
-      <li className="text-login-muted">غیررایج و غیرمشابه اطلاعات حساب (بررسی سرور)</li>
+      {/* <li className="text-login-muted">غیررایج و غیرمشابه اطلاعات حساب (بررسی سرور)</li> */}
     </ul>
   );
 }
