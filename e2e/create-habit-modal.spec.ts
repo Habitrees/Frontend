@@ -82,4 +82,68 @@ test.describe('Create habit modal', () => {
       expect(hasHorizontalPageOverflow).toBe(false);
     }
   });
+
+  test('تقویم تاریخ و انتخاب‌گر ساعت همان‌جا باز می‌شوند و کامل دیده می‌شوند', async ({ page }) => {
+    const dialog = await openCreateHabitModal(page);
+    const content = dialog.locator('.create-habit-content');
+
+    const expectPanelFitsContent = async (panelId: string) => {
+      const panel = dialog.locator(`#${panelId}`);
+      await expect(panel).toBeVisible();
+
+      await expect
+        .poll(async () => {
+          const panelBox = await panel.boundingBox();
+          const contentBox = await content.boundingBox();
+          if (!panelBox || !contentBox) return false;
+          return (
+            panelBox.y >= contentBox.y - 1 &&
+            panelBox.y + panelBox.height <= contentBox.y + contentBox.height + 1
+          );
+        })
+        .toBe(true);
+
+      const panelBox = await panel.boundingBox();
+      const contentBox = await content.boundingBox();
+      if (!panelBox || !contentBox) throw new Error('Picker geometry is missing.');
+      expect(panelBox.width).toBeGreaterThanOrEqual(contentBox.width - 10);
+    };
+
+    const viewports = [
+      { width: 360, height: 640 },
+      { width: 390, height: 844 },
+      { width: 768, height: 1024 },
+      { width: 1366, height: 900 },
+    ];
+
+    for (const viewport of viewports) {
+      await page.setViewportSize(viewport);
+      if ((await dialog.locator('#create-habit-calendar-panel').count()) === 0) {
+        await dialog.locator('.create-habit-date-field .create-habit-picker-trigger').click();
+      }
+      await expectPanelFitsContent('create-habit-calendar-panel');
+    }
+
+    // انتخاب امروز مستقل از تاریخ اجرای تست، پنل را می‌بندد و تاریخ را می‌نشاند.
+    await dialog.locator('.create-habit-calendar-day.is-today').click();
+    await expect(dialog.locator('#create-habit-calendar-panel')).toHaveCount(0);
+    await expect(
+      dialog.locator('.create-habit-date-field .create-habit-picker-trigger'),
+    ).toContainText(/[\u06f0-\u06f9]/);
+
+    await page.setViewportSize({ width: 390, height: 844 });
+    await dialog.getByRole('textbox', { name: 'نام عادت' }).fill('پیاده‌روی');
+    await dialog.getByRole('button', { name: 'بعدی' }).click();
+    await dialog.getByRole('textbox', { name: 'مقدار هدف' }).fill('۲۰');
+    await dialog.getByRole('textbox', { name: 'واحد' }).fill('دقیقه');
+    await dialog.getByRole('button', { name: 'بعدی' }).click();
+
+    await expect(dialog.getByRole('heading', { name: 'با ریتم خودت ادامه بده' })).toBeVisible();
+    await dialog.getByRole('checkbox', { name: 'فعال‌سازی یادآوری' }).check();
+    await dialog.locator('.create-habit-time-field .create-habit-picker-trigger').click();
+    await expectPanelFitsContent('create-habit-time-panel');
+
+    await page.setViewportSize({ width: 1366, height: 900 });
+    await expectPanelFitsContent('create-habit-time-panel');
+  });
 });

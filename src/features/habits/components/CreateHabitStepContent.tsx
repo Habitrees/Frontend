@@ -1,4 +1,4 @@
-import { useMemo, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import {
   AlertCircle,
   Bell,
@@ -160,6 +160,72 @@ function FieldHint({ children }: { children: ReactNode }) {
   return <p className="create-habit-field-hint">{children}</p>;
 }
 
+/**
+ * Keeps an inline picker fully visible inside the wizard's scroll area.
+ * The panel is rendered in place; we only nudge the closest scroller.
+ */
+function scrollPanelIntoView(panel: HTMLElement | null, smooth = true) {
+  if (!panel) return;
+  const scroller = panel.closest<HTMLElement>(".create-habit-content");
+  if (!scroller) return;
+
+  const panelRect = panel.getBoundingClientRect();
+  const scrollerRect = scroller.getBoundingClientRect();
+  const behavior: ScrollBehavior =
+    smooth && !window.matchMedia("(prefers-reduced-motion: reduce)").matches
+      ? "smooth"
+      : "auto";
+
+  // A panel taller than the scroll area is pinned to its top edge instead.
+  if (panelRect.height > scrollerRect.height - 16) {
+    const topDelta = panelRect.top - scrollerRect.top - 8;
+    if (topDelta > 0) {
+      scroller.scrollTo({ top: scroller.scrollTop + topDelta, behavior });
+    }
+    return;
+  }
+
+  const bottomOverflow = panelRect.bottom - scrollerRect.bottom + 10;
+  const topOverflow = scrollerRect.top - panelRect.top + 10;
+
+  let delta = 0;
+  if (bottomOverflow > 0) delta = bottomOverflow;
+  else if (topOverflow > 0) delta = -topOverflow;
+  if (!delta) return;
+
+  scroller.scrollTo({ top: scroller.scrollTop + delta, behavior });
+}
+
+/** Inline pickers re-anchor themselves on mount and whenever the layout changes. */
+function useInlinePickerScroll(open: boolean) {
+  const panelRef = useRef<HTMLElement>(null);
+
+  useEffect(() => {
+    if (!open) return;
+
+    const settle = (smooth: boolean) => {
+      scrollPanelIntoView(panelRef.current, smooth);
+    };
+    const frame = requestAnimationFrame(() => settle(true));
+    const handleResize = () => settle(false);
+    const observer =
+      typeof ResizeObserver === "undefined"
+        ? null
+        : new ResizeObserver(() => settle(false));
+
+    if (panelRef.current) observer?.observe(panelRef.current);
+    window.addEventListener("resize", handleResize);
+
+    return () => {
+      cancelAnimationFrame(frame);
+      observer?.disconnect();
+      window.removeEventListener("resize", handleResize);
+    };
+  }, [open]);
+
+  return panelRef;
+}
+
 function ChoiceGroup<T extends string>({
   label,
   value,
@@ -222,10 +288,19 @@ function PersianCalendarPicker({
   const selectedDate = parseDateKey(value) ?? new Date();
   const selectedParts = getPersianParts(selectedDate);
   const [open, setOpen] = useState(false);
+  const panelRef = useInlinePickerScroll(open);
   const [view, setView] = useState({
     year: selectedParts.year,
     month: selectedParts.month,
   });
+
+  useEffect(() => {
+    if (!open) return;
+    // Reopening should always land on the month of the current value.
+    const date = parseDateKey(value) ?? new Date();
+    const parts = getPersianParts(date);
+    setView({ year: parts.year, month: parts.month });
+  }, [open, value]);
 
   const monthStart = useMemo(
     () => getPersianMonthStart(view.year, view.month),
@@ -264,6 +339,7 @@ function PersianCalendarPicker({
   };
 
   const chooseDate = (key: string) => {
+    if (key < todayKey) return;
     onChange(key);
     setOpen(false);
   };
@@ -295,10 +371,16 @@ function PersianCalendarPicker({
 
       {open && (
         <section
+          ref={panelRef}
           id="create-habit-calendar-panel"
           className="create-habit-calendar-panel"
           aria-label="تقویم انتخاب تاریخ"
           dir="rtl"
+          onKeyDown={(event) => {
+            if (event.key !== "Escape") return;
+            event.stopPropagation();
+            setOpen(false);
+          }}
         >
           <div className="create-habit-calendar-header">
             <button
@@ -317,35 +399,38 @@ function PersianCalendarPicker({
               <ChevronLeft size={18} />
             </button>
           </div>
-          <div
-            className="create-habit-calendar-grid create-habit-calendar-weekdays"
-            aria-hidden="true"
-          >
-            {weekdays.map((day) => (
-              <span key={day.value}>{day.label}</span>
-            ))}
-          </div>
-          <div className="create-habit-calendar-grid">
-            {cells.map((cell, index) =>
-              cell ? (
-                <button
-                  key={cell.key}
-                  type="button"
-                  data-date={cell.key}
-                  aria-label={`${persianDigits.format(cell.day)} ${monthTitle}`}
-                  aria-pressed={confirmed && cell.key === value}
-                  className={`create-habit-calendar-day${confirmed && cell.key === value ? " is-selected" : ""}${cell.key === todayKey ? " is-today" : ""}`}
-                  onClick={() => chooseDate(cell.key)}
-                >
-                  {persianDigits.format(cell.day)}
-                </button>
-              ) : (
-                <span
-                  key={`empty-${index}`}
-                  className="create-habit-calendar-empty"
-                />
-              ),
-            )}
+          <div className="create-habit-calendar-body">
+            <div
+              className="create-habit-calendar-grid create-habit-calendar-weekdays"
+              aria-hidden="true"
+            >
+              {weekdays.map((day) => (
+                <span key={day.value}>{day.label}</span>
+              ))}
+            </div>
+            <div className="create-habit-calendar-grid">
+              {cells.map((cell, index) =>
+                cell ? (
+                  <button
+                    key={cell.key}
+                    type="button"
+                    data-date={cell.key}
+                    aria-label={`${persianDigits.format(cell.day)} ${monthTitle}`}
+                    aria-pressed={confirmed && cell.key === value}
+                    disabled={cell.key < todayKey}
+                    className={`create-habit-calendar-day${confirmed && cell.key === value ? " is-selected" : ""}${cell.key === todayKey ? " is-today" : ""}`}
+                    onClick={() => chooseDate(cell.key)}
+                  >
+                    {persianDigits.format(cell.day)}
+                  </button>
+                ) : (
+                  <span
+                    key={`empty-${index}`}
+                    className="create-habit-calendar-empty"
+                  />
+                ),
+              )}
+            </div>
           </div>
           <div className="create-habit-calendar-footer">
             <span>شروع عادت از روز انتخاب‌شده</span>
@@ -369,6 +454,7 @@ function TimePicker({
   onChange: (value: string) => void;
 }) {
   const [open, setOpen] = useState(false);
+  const panelRef = useInlinePickerScroll(open);
   const [draftHour, setDraftHour] = useState(
     value ? value.split(":")[0] : "09",
   );
@@ -427,10 +513,16 @@ function TimePicker({
 
       {open && (
         <section
+          ref={panelRef}
           id="create-habit-time-panel"
           className="create-habit-time-panel"
           aria-label="انتخاب ساعت یادآوری"
           dir="rtl"
+          onKeyDown={(event) => {
+            if (event.key !== "Escape") return;
+            event.stopPropagation();
+            setOpen(false);
+          }}
         >
           <div className="create-habit-time-panel-heading">
             <div>
@@ -711,7 +803,7 @@ function GoalStep({
                       className={selected ? "is-selected" : ""}
                       onClick={() => toggleWeekday(day.value)}
                     >
-                      {day.label}
+                      {day.name}
                     </button>
                   );
                 })}

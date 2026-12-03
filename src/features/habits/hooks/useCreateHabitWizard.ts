@@ -52,7 +52,13 @@ const basicsSchema = z.object({
     .min(2, "نام عادت باید حداقل ۲ حرف داشته باشد.")
     .max(80, "نام عادت نمی‌تواند بیشتر از ۸۰ حرف باشد."),
   description: z.string().max(120, "توضیحات نمی‌تواند بیشتر از ۱۲۰ حرف باشد."),
-  startDate: z.string().refine(isValidDateKey, "تاریخ شروع معتبر نیست."),
+  startDate: z
+    .string()
+    .refine(isValidDateKey, "تاریخ شروع معتبر نیست.")
+    .refine(
+      (value) => value >= localDateKey(new Date()),
+      "تاریخ شروع نمی‌تواند قبل از امروز باشد.",
+    ),
   startDateConfirmed: z
     .boolean()
     .refine(Boolean, "تاریخ شروع را از تقویم انتخاب کن."),
