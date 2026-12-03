@@ -13,6 +13,20 @@ if (existsSync(localEnvPath)) {
   }
 }
 
+const installedChromePaths = [
+  process.env.PROGRAMFILES
+    ? resolve(process.env.PROGRAMFILES, "Google/Chrome/Application/chrome.exe")
+    : "",
+  process.env["PROGRAMFILES(X86)"]
+    ? resolve(process.env["PROGRAMFILES(X86)"], "Google/Chrome/Application/chrome.exe")
+    : "",
+  process.env.LOCALAPPDATA
+    ? resolve(process.env.LOCALAPPDATA, "Google/Chrome/Application/chrome.exe")
+    : "",
+].filter(Boolean);
+const useInstalledChrome =
+  process.platform === "win32" && installedChromePaths.some((path) => existsSync(path));
+
 export default defineConfig({
   testDir: "./e2e",
   reporter: [
@@ -23,8 +37,9 @@ export default defineConfig({
   use: {
     baseURL: "http://127.0.0.1:5173",
     ...devices["Desktop Chrome"],
+    channel: useInstalledChrome ? "chrome" : undefined,
     screenshot: "only-on-failure",
-    video: "retain-on-failure",
+    video: useInstalledChrome ? "off" : "retain-on-failure",
     trace: "retain-on-failure",
   },
 

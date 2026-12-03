@@ -2,12 +2,15 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { Plus, Sprout } from "lucide-react";
 import { AnimatePresence, MotionConfig } from "motion/react";
 import { Button } from "../../shared/components/Button";
+import { CreateHabitModal } from "./components/CreateHabitModal";
 import { HabitCard } from "./components/HabitCard";
 import {
   HabitCompletionFeedback,
   type CompletionFeedback,
 } from "./components/HabitCompletionFeedback";
 import type { HabitCardData } from "./services/habitsMapper";
+import { createHabitOnServer } from "./services/createHabitApi";
+import type { CreateHabitInput } from "./types";
 import { celebrateHabitCompletion } from "./utils/celebrateHabitCompletion";
 import { HabitFilters } from "./components/HabitFilters";
 import {
@@ -35,6 +38,10 @@ export function HabitsPage({
   const [sort, setSort] = useState<HabitSort>("newest");
   const [status, setStatus] = useState<HabitStatusFilter>("today");
   const [page, setPage] = useState(1);
+  const [createDialogOpen, setCreateDialogOpen] = useState(false);
+  const [creating, setCreating] = useState(false);
+  const [createError, setCreateError] = useState<string | null>(null);
+  const [createNotice, setCreateNotice] = useState<string | null>(null);
   const [recordFeedback, setRecordFeedback] =
     useState<CompletionFeedback | null>(null);
   const clearFeedback = useCallback(() => setRecordFeedback(null), []);
@@ -84,6 +91,32 @@ export function HabitsPage({
     setPage(1);
     setRecordFeedback(null);
   };
+
+  async function saveNewHabit(input: CreateHabitInput): Promise<boolean> {
+    setCreating(true);
+    setCreateError(null);
+    setCreateNotice(null);
+
+    try {
+      await createHabitOnServer(input);
+      setCreateNotice("عادت با موفقیت ساخته شد.");
+      setPage(1);
+      if (status === "all" && sort === "newest") {
+        reload();
+      } else {
+        setStatus("all");
+        setSort("newest");
+      }
+      return true;
+    } catch (error) {
+      setCreateError(
+        error instanceof Error ? error.message : "ساخت عادت انجام نشد. دوباره تلاش کن.",
+      );
+      return false;
+    } finally {
+      setCreating(false);
+    }
+  }
 
   return (
     <MotionConfig reducedMotion="user">
@@ -145,8 +178,11 @@ export function HabitsPage({
                 className="new-habit"
                 variant="brand"
                 type="button"
-                disabled
-                title="ساخت عادت در این مرحله فعال نیست"
+                onClick={() => {
+                  setCreateError(null);
+                  setCreateNotice(null);
+                  setCreateDialogOpen(true);
+                }}
               >
                 <Plus size={19} aria-hidden="true" /> عادت جدید
               </Button>
@@ -172,6 +208,14 @@ export function HabitsPage({
                 <Button variant="brand" type="button" onClick={reload}>
                   دریافت دوباره
                 </Button>
+              </div>
+            )}
+            {createNotice && (
+              <div role="status" className="page-notice">
+                <p>{createNotice}</p>
+                <button type="button" onClick={() => setCreateNotice(null)}>
+                  بستن
+                </button>
               </div>
             )}
             {hasData && <HabitCompletionFeedback feedback={recordFeedback} />}
@@ -278,6 +322,14 @@ export function HabitsPage({
               )
             )}
           </main>
+          {createDialogOpen && (
+            <CreateHabitModal
+              busy={creating}
+              submitError={createError}
+              onDismiss={() => setCreateDialogOpen(false)}
+              onSubmit={saveNewHabit}
+            />
+          )}
           <HabitsMobileNavigation />
         </div>
       </div>
