@@ -294,14 +294,6 @@ function PersianCalendarPicker({
     month: selectedParts.month,
   });
 
-  useEffect(() => {
-    if (!open) return;
-    // Reopening should always land on the month of the current value.
-    const date = parseDateKey(value) ?? new Date();
-    const parts = getPersianParts(date);
-    setView({ year: parts.year, month: parts.month });
-  }, [open, value]);
-
   const monthStart = useMemo(
     () => getPersianMonthStart(view.year, view.month),
     [view.year, view.month],
@@ -344,13 +336,24 @@ function PersianCalendarPicker({
     setOpen(false);
   };
 
+  const toggleCalendar = () => {
+    if (open) {
+      setOpen(false);
+      return;
+    }
+
+    // Reopening always starts at the month of the current value.
+    setView({ year: selectedParts.year, month: selectedParts.month });
+    setOpen(true);
+  };
+
   return (
     <div className="create-habit-date-field">
       <span className="create-habit-field-label">تاریخ شروع</span>
       <button
         type="button"
         className={`create-habit-picker-trigger${error ? " has-error" : ""}`}
-        onClick={() => setOpen((current) => !current)}
+        onClick={toggleCalendar}
         aria-expanded={open}
         aria-controls="create-habit-calendar-panel"
         aria-invalid={Boolean(error)}
