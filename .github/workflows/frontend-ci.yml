@@ -12,6 +12,9 @@ on:
 jobs:
   frontend-checks:
     runs-on: ubuntu-latest
+    env:
+      VITE_ENABLE_AUTH_REGISTRATION_MOCK: "false"
+      VITE_ENABLE_AUTH_RECOVERY_MOCK: "false"
 
     steps:
       - name: Checkout repository

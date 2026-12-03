@@ -1,6 +1,6 @@
 import type { ButtonHTMLAttributes } from "react";
 
-export type ButtonVariant = "login" | "brand";
+export type ButtonVariant = "login" | "brand" | "ready";
 
 type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & {
   variant?: ButtonVariant;
@@ -9,6 +9,7 @@ type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & {
 const variantClasses: Record<ButtonVariant, string> = {
   login: "bg-login-primary shadow-login-button hover:bg-brand-dark",
   brand: "bg-brand shadow-registration-button hover:bg-brand-dark",
+  ready: "bg-sage-dark shadow-registration-button hover:bg-sage-dark",
 };
 
 export function Button({
