@@ -37,6 +37,19 @@
   --login-button-shadow: 0 8px 16px rgb(100 57 74 / 13%);
   --registration-button-shadow: 0 8px 16px rgb(141 66 92 / 13%);
 
+  /* My Habits semantic design tokens. */
+  --habits-primary: #84465b;
+  --habits-ink: #392c31;
+  --habits-muted: #8d7a81;
+  --habits-subtle-text: #75616a;
+  --habits-border: #e9dfdf;
+  --habits-soft: #f5eaef;
+  --habits-search-border: #dab2c4;
+  --habits-danger: #ad4355;
+  --habits-pagination-border: #ebdde2;
+  --habits-water-surface: #eef1f8;
+  --habits-menu-shadow: #6e294822;
+
   --auth-page-inset: clamp(12px, 1.75vw, 24px);
   --auth-layout-gap: clamp(18px, 3vw, 48px);
 }
@@ -52,6 +65,7 @@
   --color-surface-soft: var(--surface-soft);
   --color-muted: var(--muted);
   --color-background: var(--background);
+
   --font-sans: var(--font-primary);
 
   --color-login-primary: var(--login-primary);

@@ -4,7 +4,11 @@ import { useForm } from "react-hook-form";
 import { useNavigate } from "react-router-dom";
 import { normalizePhone } from "../../../../shared/utils/phone";
 import { authenticationService, LoginError } from "../services/login.service";
-import type { AuthenticationResult, AuthenticationService, LoginCredentials } from "../services/login.types";
+import type {
+  AuthenticationResult,
+  AuthenticationService,
+  LoginCredentials,
+} from "../services/login.types";
 
 type LoginFields = LoginCredentials & { rememberMe: boolean };
 
@@ -14,7 +18,9 @@ type LoginState =
   | { status: "error"; message: string }
   | { status: "success"; result: AuthenticationResult };
 
-export function useLogin(service: AuthenticationService = authenticationService) {
+export function useLogin(
+  service: AuthenticationService = authenticationService
+) {
   const navigate = useNavigate();
   const form = useForm<LoginFields>({
     defaultValues: { mobile: "", password: "", rememberMe: false },
@@ -32,18 +38,19 @@ export function useLogin(service: AuthenticationService = authenticationService)
       try {
         const result = await service.login(
           { mobile: normalizePhone(values.mobile), password: values.password },
-          { rememberMe: values.rememberMe },
+          { rememberMe: values.rememberMe }
         );
         setState({ status: "success", result });
         // Leave credentials in the form until navigation unmounts it,
         // so the browser password manager can recognize a successful login.
-        navigate("/", { replace: true });
+        navigate("/my-habits", { replace: true });
       } catch (error: unknown) {
         setState({
           status: "error",
-          message: error instanceof LoginError
-            ? error.message
-            : "ورود انجام نشد. لطفاً دوباره تلاش کن.",
+          message:
+            error instanceof LoginError
+              ? error.message
+              : "ورود انجام نشد. لطفاً دوباره تلاش کن.",
         });
       } finally {
         submitting.current = false;

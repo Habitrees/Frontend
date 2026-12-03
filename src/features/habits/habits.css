@@ -1,0 +1,1107 @@
+/* Habitree / My Habits — focused daily check-in.
+   Uses only the shared, real design tokens defined in src/index.css. */
+.habits-page {
+  width: 100%;
+  min-width: 0;
+  min-height: 100vh;
+  margin-inline: auto;
+  color: var(--habits-ink);
+  background: var(--background);
+  font-family: var(--font-primary);
+  font-synthesis: none;
+}
+.habits-page,
+.habits-page *,
+.habits-page *::before,
+.habits-page *::after {
+  box-sizing: border-box;
+}
+.habits-page button,
+.habits-page input,
+.habits-page textarea {
+  font: inherit;
+}
+.habits-page button {
+  cursor: pointer;
+}
+.habits-page button:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+.habits-page button:focus-visible,
+.habits-page textarea:focus-visible,
+.habits-page a:focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: 3px;
+}
+.habits-page .application {
+  min-width: 0;
+}
+
+/* Lightweight app shell: no dashboard and no desktop sidebar. */
+.habits-page .topbar {
+  height: 76px;
+  display: flex;
+  direction: ltr;
+  align-items: center;
+  gap: 16px;
+  padding-inline: max(24px, calc((100% - 1200px) / 2));
+  border-bottom: 1px solid var(--habits-border);
+  background: var(--input-surface);
+}
+.habits-page .profile {
+  width: 40px;
+  height: 40px;
+  border-radius: 13px;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  color: var(--habits-primary);
+  background: var(--habits-soft);
+  font-weight: 800;
+}
+.habits-page .icon-button {
+  display: inline-flex;
+  align-items: center;
+}
+.habits-page .icon-button img {
+  width: 22px;
+  height: 22px;
+}
+.habits-page .topbar-title {
+  margin-inline-start: auto;
+  color: var(--brand);
+  font-weight: 800;
+  font-size: 22px;
+}
+.habits-page .brand-mark {
+  width: 42px;
+  height: 42px;
+  display: grid;
+  place-items: center;
+  background: var(--brand);
+  border-radius: 13px;
+}
+.habits-page .brand-mark img {
+  width: 26px;
+  height: 26px;
+}
+.habits-page .tablet-nav,
+.habits-page .bottom-nav {
+  display: none;
+}
+/* Keep a reading-width workspace even on very wide monitors. */
+.habits-page .page-content {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  width: 100%;
+  max-width: 1280px;
+  margin-inline: auto;
+  padding: 24px clamp(24px, 4vw, 56px) 40px;
+}
+
+/* Welcome banner: compact and botanical, separate from the daily workflow. */
+.habits-page .welcome-panel {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  min-height: 96px;
+  padding: 16px 26px;
+  border: 1px solid var(--habits-border);
+  border-radius: 20px;
+  background: linear-gradient(
+    105deg,
+    var(--habits-soft),
+    color-mix(in srgb, var(--habits-soft) 65%, var(--input-surface))
+  );
+}
+.habits-page .welcome-panel::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset-block-start: -52px;
+  inset-inline-end: -40px;
+  width: 210px;
+  height: 210px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--surface-soft) 45%, transparent);
+}
+.habits-page .welcome-botanical {
+  position: absolute;
+  z-index: -1;
+  inset-inline-end: 0;
+  bottom: -9px;
+  width: 138px;
+  height: 100px;
+  color: var(--sage);
+  opacity: 0.55;
+  pointer-events: none;
+}
+.habits-page .welcome-panel > div {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.habits-page .welcome-panel p {
+  margin: 0;
+  line-height: 1.65;
+}
+.habits-page .welcome-headline {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  color: var(--brand-dark);
+  font-size: 22px;
+  font-weight: 800;
+}
+.habits-page .welcome-headline svg {
+  color: var(--sage);
+  flex-shrink: 0;
+}
+.habits-page .welcome-panel p:not(.welcome-headline) {
+  color: var(--habits-subtle-text);
+  font-size: 14px;
+}
+.habits-page .welcome-panel time {
+  flex: 0 0 auto;
+  color: var(--habits-subtle-text);
+  font-size: 12px;
+  align-self: center;
+  padding-inline-end: 108px;
+}
+
+.habits-page .intro {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+}
+.habits-page .intro-copy {
+  min-width: 0;
+}
+.habits-page .intro h1 {
+  margin: 0;
+  font-weight: 800;
+  font-size: clamp(25px, 2.5vw, 32px);
+  line-height: 1.45;
+  color: var(--brand-dark);
+}
+.habits-page .intro p {
+  margin: 3px 0 0;
+  font-size: 13px;
+  color: var(--habits-subtle-text);
+}
+.habits-page .new-habit {
+  width: auto;
+  min-width: 145px;
+  min-height: 46px;
+  height: 46px;
+  padding: 8px 19px;
+  border-radius: 12px;
+  font-size: 14px;
+  white-space: nowrap;
+}
+
+/* Wide, equally weighted tabs and a compact sort control, like the approved mockup. */
+.habits-page .habit-navigation {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 22px;
+}
+.habits-page .tabs {
+  display: flex;
+  flex: 1 1 690px;
+  max-width: 720px;
+  min-width: 0;
+  align-items: stretch;
+  gap: 4px;
+  padding: 4px;
+  border: 1px solid var(--habits-border);
+  border-radius: 14px;
+  background: var(--input-surface);
+}
+.habits-page .tabs button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 46px;
+  padding: 8px 10px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--habits-subtle-text);
+  font-size: 14px;
+  font-weight: 700;
+  white-space: nowrap;
+  transition: background-color 0.18s;
+}
+.habits-page .tabs button svg {
+  flex-shrink: 0;
+}
+.habits-page .tabs button.selected {
+  background: var(--brand);
+  color: var(--on-primary);
+  font-weight: 800;
+}
+.habits-page .tabs button:hover:not(.selected) {
+  background: var(--habits-soft);
+}
+.habits-page .tab-count {
+  font-size: 12px;
+  font-weight: 600;
+}
+.habits-page .habit-sort-row {
+  flex: 0 0 185px;
+}
+.habits-page .sort-control {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  text-align: right;
+}
+.habits-page .sort-label {
+  color: var(--habits-subtle-text);
+  font-size: 11px;
+}
+.habits-page .sort-trigger {
+  width: 100%;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 12px;
+  border: 1px solid var(--habits-border);
+  border-radius: 12px;
+  background: var(--input-surface);
+  color: var(--habits-ink);
+  font-size: 13px;
+}
+.habits-page .sort-trigger img {
+  width: 16px;
+  height: 16px;
+  transition: transform 0.15s;
+}
+.habits-page .sort-trigger img.rotate {
+  transform: rotate(180deg);
+}
+.habits-page .sort-options {
+  position: absolute;
+  z-index: 30;
+  top: calc(100% + 4px);
+  right: 0;
+  width: 100%;
+  padding: 4px;
+  background: var(--input-surface);
+  border: 1px solid var(--habits-border);
+  border-radius: 11px;
+  box-shadow: 0 8px 28px var(--habits-menu-shadow);
+}
+.habits-page .sort-options button {
+  width: 100%;
+  display: block;
+  padding: 10px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  font-size: 13px;
+  text-align: right;
+}
+.habits-page .sort-options button:hover,
+.habits-page .sort-options button:focus-visible {
+  background: var(--habits-soft);
+}
+.habits-page .sort-options button[aria-selected="true"] {
+  color: var(--habits-primary);
+  font-weight: 800;
+}
+
+/* Fixed column proportions prevent long titles from displacing the statistics. */
+.habits-page .habit-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.habits-page .habit-card {
+  display: grid;
+  position: relative;
+  align-items: center;
+  min-width: 0;
+  grid-template-columns: minmax(0, 1.7fr) minmax(146px, 0.65fr) minmax(
+      130px,
+      1fr
+    ) 94px 44px;
+  gap: 14px clamp(10px, 1.5vw, 22px);
+  min-height: 104px;
+  padding: 13px 18px;
+  border: 1px solid var(--habits-border);
+  border-radius: 16px;
+  background: var(--input-surface);
+  box-shadow: 0 3px 10px color-mix(in srgb, var(--brand-dark) 4%, transparent);
+  transition: border-color 0.15s, background-color 0.15s;
+}
+.habits-page .habit-card:hover {
+  border-color: var(--habits-search-border);
+}
+.habits-page .habit-card.is-busy {
+  opacity: 0.7;
+}
+.habits-page .habit-card.is-checked {
+  background: color-mix(in srgb, var(--sage) 2%, var(--input-surface));
+}
+.habits-page .habit-card.is-checked:hover,
+.habits-page .habit-card.is-completed:hover {
+  border-color: var(--sage);
+}
+.habits-page .habit-identity {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  gap: 12px;
+}
+.habits-page .habit-identity-copy {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  align-items: flex-start;
+  gap: 3px;
+}
+.habits-page .habit-identity h3 {
+  margin: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  font-size: 15px;
+  line-height: 1.5;
+  font-weight: 800;
+  color: var(--brand-dark);
+}
+.habits-page .habit-description {
+  color: var(--habits-subtle-text);
+  font-size: 12px;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+.habits-page .habit-plant {
+  width: 68px;
+  height: 68px;
+  flex: 0 0 68px;
+  padding: 5px;
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--habits-soft) 45%, var(--input-surface));
+  object-fit: contain;
+}
+.habits-page .habit-scope {
+  align-self: flex-start;
+  padding: 1px 9px;
+  border-radius: 99px;
+  background: var(--habits-soft);
+  color: var(--brand-dark);
+  font-size: 11px;
+  line-height: 1.75;
+  overflow-wrap: anywhere;
+}
+.habits-page .habit-scope.is-group {
+  background: color-mix(in srgb, var(--sage) 15%, var(--input-surface));
+  color: color-mix(in srgb, var(--sage) 48%, var(--habits-ink));
+}
+.habits-page .habit-upcoming {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  align-self: flex-start;
+  margin-top: 3px;
+  font-size: 11px;
+  color: var(--habits-primary);
+  font-weight: 600;
+  line-height: 1.55;
+}
+.habits-page .habit-upcoming svg {
+  flex-shrink: 0;
+}
+
+/* Small pill, empty circle for pending and filled green circle for success. */
+.habits-page .habit-check-area {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-width: 0;
+  padding-inline-start: 12px;
+  border-inline-start: 1px solid var(--habits-border);
+}
+.habits-page .habit-check {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  width: max-content;
+  min-height: 44px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--brand);
+  background: var(--input-surface);
+  color: var(--brand-dark);
+  font-weight: 700;
+  font-size: 12px;
+  white-space: nowrap;
+  transition: background-color 0.17s, border-color 0.17s, transform 0.17s;
+}
+.habits-page .habit-check-circle {
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  flex: 0 0 20px;
+  border: 1.8px solid var(--brand);
+  border-radius: 50%;
+  color: var(--on-primary);
+  background: transparent;
+}
+.habits-page .habit-check:hover:not(:disabled) {
+  background: var(--habits-soft);
+  border-color: var(--brand-dark);
+}
+.habits-page .habit-check.checked {
+  border-color: var(--sage-border);
+  color: color-mix(in srgb, var(--sage) 40%, var(--habits-ink));
+  background: color-mix(in srgb, var(--sage) 10%, var(--input-surface));
+}
+.habits-page .habit-check.checked .habit-check-circle {
+  background: color-mix(in srgb, var(--sage) 78%, var(--habits-ink));
+  border-color: color-mix(in srgb, var(--sage) 78%, var(--habits-ink));
+}
+.habits-page .habit-check.checked:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--sage) 18%, var(--input-surface));
+  border-color: var(--sage);
+}
+.habits-page .habit-check:active:not(:disabled) {
+  transform: scale(0.98);
+}
+.habits-page .habit-check-unavailable {
+  color: var(--habits-subtle-text);
+  font-size: 12px;
+  line-height: 1.6;
+  text-align: center;
+}
+
+/* Progress is a secondary, compact statistic. */
+.habits-page .habit-progress {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  gap: 5px;
+}
+.habits-page .habit-progress-label {
+  text-align: left;
+}
+.habits-page .habit-progress-label strong {
+  color: var(--habits-primary);
+  font-size: 14px;
+  font-weight: 800;
+}
+.habits-page .habit-progress-track {
+  height: 7px;
+  background: var(--habits-soft);
+  border-radius: 99px;
+  overflow: hidden;
+}
+.habits-page .habit-progress-track > span {
+  display: block;
+  height: 100%;
+  background: var(--habits-primary);
+  border-radius: inherit;
+  transition: width 0.2s;
+}
+.habits-page .habit-progress-details {
+  color: var(--habits-subtle-text);
+  font-size: 11px;
+  text-align: left;
+}
+.habits-page .habit-streak {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  justify-self: center;
+  gap: 5px;
+  white-space: nowrap;
+  padding: 6px 10px;
+  border-radius: 99px;
+  background: color-mix(in srgb, var(--sage) 12%, var(--input-surface));
+  color: color-mix(in srgb, var(--sage) 42%, var(--habits-ink));
+  font-weight: 600;
+  font-size: 12px;
+}
+.habits-page .habit-streak svg {
+  color: var(--brand);
+  flex-shrink: 0;
+}
+.habits-page .habit-actions {
+  position: relative;
+  justify-self: end;
+}
+.habits-page .habit-menu-trigger {
+  display: inline-grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--habits-subtle-text);
+}
+.habits-page .habit-menu-trigger:hover:not(:disabled) {
+  background: var(--habits-soft);
+  color: var(--habits-primary);
+}
+.habits-page .habit-menu-trigger img {
+  display: block;
+  width: 21px;
+  height: 21px;
+}
+
+/* A compact, non-modal celebration centered on the viewport. */
+.habits-page .habit-celebration-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  pointer-events: none;
+}
+.habits-page .habit-celebration-toast {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: max-content;
+  max-width: min(340px, 100%);
+  padding: 14px 18px;
+  border: 1px solid var(--sage-border);
+  border-radius: 18px;
+  background: var(--input-surface);
+  color: var(--habits-ink);
+  box-shadow: 0 10px 36px var(--habits-menu-shadow);
+  pointer-events: none;
+}
+.habits-page .habit-celebration-icon {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  flex: 0 0 38px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--sage) 16%, var(--input-surface));
+  color: color-mix(in srgb, var(--sage) 62%, var(--habits-ink));
+}
+.habits-page .habit-celebration-copy {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+}
+.habits-page .habit-celebration-copy strong {
+  font-size: 15px;
+  line-height: 1.6;
+  color: var(--brand-dark);
+}
+.habits-page .habit-celebration-copy span {
+  font-size: 12px;
+  line-height: 1.7;
+  color: var(--habits-subtle-text);
+  overflow-wrap: anywhere;
+}
+.habits-page .habit-card.is-moving {
+  z-index: 2;
+}
+.habits-page .page-notice,
+.habits-page .page-state {
+  padding: 16px;
+  border: 1px solid var(--habits-border);
+  border-radius: 13px;
+  text-align: center;
+}
+.habits-page .page-notice {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.habits-page .page-notice p {
+  margin: 0;
+}
+.habits-page .page-notice button {
+  width: auto;
+  min-width: 88px;
+}
+.habits-page .page-state {
+  color: var(--habits-subtle-text);
+}
+.habits-page .list-footer {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding-top: 6px;
+  color: var(--habits-subtle-text);
+  font-size: 12px;
+}
+.habits-page .list-footer button {
+  width: auto;
+  min-width: 84px;
+  min-height: 40px;
+  border-radius: 10px;
+}
+
+/* Existing accessible dialogs and shared Button/Input remain unchanged. */
+.habits-page .habit-edit-dialog,
+.habits-page .habit-delete-dialog {
+  width: min(460px, calc(100vw - 28px));
+  max-height: min(90vh, 680px);
+  overflow-y: auto;
+  margin: auto;
+  padding: 24px;
+  border: 1px solid var(--habits-border);
+  border-radius: 16px;
+  color: var(--habits-ink);
+  background: var(--input-surface);
+  box-shadow: 0 14px 46px var(--habits-menu-shadow);
+}
+.habits-page .habit-edit-dialog::backdrop,
+.habits-page .habit-delete-dialog::backdrop {
+  background: color-mix(in srgb, var(--habits-ink) 55%, transparent);
+}
+.habits-page .habit-edit-dialog h2,
+.habits-page .habit-delete-dialog h2 {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 800;
+  color: var(--brand-dark);
+}
+.habits-page .habit-edit-dialog > p,
+.habits-page .habit-delete-dialog > p {
+  margin: 10px 0 20px;
+  font-size: 13px;
+  color: var(--habits-subtle-text);
+  line-height: 1.9;
+}
+.habits-page .habit-edit-dialog form {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+.habits-page .habit-edit-dialog .edit-actions,
+.habits-page .habit-delete-dialog .delete-actions {
+  display: flex;
+  gap: 10px;
+  margin-top: 14px;
+}
+.habits-page .edit-actions button,
+.habits-page .delete-actions button {
+  width: auto;
+  min-width: 0;
+  flex: 1;
+}
+.habits-page .edit-cancel,
+.habits-page .delete-cancel {
+  border: 1px solid var(--habits-border);
+  box-shadow: none;
+  color: var(--brand-dark);
+  background: var(--input-surface);
+}
+.habits-page .habit-edit-dialog .edit-error,
+.habits-page .habit-delete-dialog .delete-error {
+  color: var(--feedback-error);
+  font-size: 13px;
+}
+.habits-page .habitree-auth-input:focus-visible {
+  outline: none;
+}
+
+@media (max-width: 1080px) {
+  .habits-page .tablet-nav {
+    display: flex;
+    justify-content: flex-start;
+    gap: 22px;
+    padding: 12px 24px;
+  }
+  .habits-page .tablet-nav a,
+  .habits-page .tablet-nav span {
+    color: var(--habits-subtle-text);
+    font-size: 13px;
+    text-decoration: none;
+    font-weight: 700;
+  }
+  .habits-page .tablet-nav a.active {
+    color: var(--habits-primary);
+  }
+  .habits-page .page-content {
+    padding: 20px 24px 34px;
+  }
+  .habits-page .habit-card {
+    grid-template-columns: minmax(0, 1.5fr) 142px minmax(112px, 0.9fr) 82px 44px;
+    gap: 12px;
+    padding: 12px;
+  }
+  .habits-page .habit-plant {
+    width: 54px;
+    height: 54px;
+    flex-basis: 54px;
+  }
+  .habits-page .habit-check-area {
+    padding-inline-start: 8px;
+  }
+}
+@media (max-width: 850px) {
+  .habits-page .habit-navigation {
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+  .habits-page .tabs {
+    flex-basis: 100%;
+    max-width: none;
+  }
+  .habits-page .habit-sort-row {
+    margin-inline-start: auto;
+  }
+  .habits-page .tabs button {
+    gap: 5px;
+    padding-inline: 6px;
+    font-size: 13px;
+  }
+  .habits-page .habit-sort-row {
+    flex-basis: 150px;
+  }
+  .habits-page .habit-card {
+    grid-template-columns: minmax(0, 1fr) minmax(115px, 0.8fr) 90px 44px;
+    gap: 10px 14px;
+    min-height: 0;
+  }
+  .habits-page .habit-identity {
+    grid-column: 1 / 3;
+    grid-row: 1;
+  }
+  .habits-page .habit-check-area {
+    grid-column: 1;
+    grid-row: 2;
+    justify-content: start;
+    border-inline-start: 0;
+    padding: 0;
+  }
+  .habits-page .habit-progress {
+    grid-column: 2 / 5;
+    grid-row: 2;
+  }
+  .habits-page .habit-streak {
+    grid-column: 3;
+    grid-row: 1;
+  }
+  .habits-page .habit-actions {
+    grid-column: 4;
+    grid-row: 1;
+  }
+}
+@media (max-width: 639px) {
+  .habits-page .topbar {
+    height: 64px;
+    padding-inline: 16px;
+  }
+  .habits-page .tablet-nav {
+    display: none;
+  }
+  .habits-page .page-content {
+    padding: 16px 16px 28px;
+    gap: 15px;
+  }
+  .habits-page .welcome-panel {
+    min-height: 82px;
+    padding: 12px 15px;
+    border-radius: 15px;
+    gap: 9px;
+  }
+  .habits-page .welcome-headline {
+    font-size: 17px;
+  }
+  .habits-page .welcome-headline svg {
+    width: 18px;
+    height: 18px;
+  }
+  .habits-page .welcome-panel p:not(.welcome-headline) {
+    font-size: 11px;
+  }
+  .habits-page .welcome-panel time {
+    font-size: 10px;
+    max-width: 94px;
+    text-align: left;
+    padding-inline-end: 0;
+  }
+  .habits-page .welcome-botanical {
+    width: 80px;
+    height: 70px;
+    opacity: 0.18;
+  }
+  .habits-page .intro {
+    gap: 10px;
+  }
+  .habits-page .intro h1 {
+    font-size: 24px;
+  }
+  .habits-page .intro p {
+    font-size: 11px;
+  }
+  .habits-page .new-habit {
+    min-width: 108px;
+    min-height: 44px;
+    height: 44px;
+    padding-inline: 9px;
+    font-size: 12px;
+  }
+  .habits-page .new-habit svg {
+    width: 16px;
+    height: 16px;
+  }
+  .habits-page .habit-navigation {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .habits-page .tabs {
+    flex: 0 0 auto;
+    width: 100%;
+    max-width: none;
+  }
+  .habits-page .tabs button {
+    font-size: 12px;
+    min-height: 44px;
+    padding: 5px;
+    gap: 4px;
+  }
+  .habits-page .tabs button svg {
+    width: 15px;
+    height: 15px;
+  }
+  .habits-page .tab-count {
+    font-size: 10px;
+  }
+  .habits-page .habit-sort-row {
+    flex: 0 0 auto;
+    width: 150px;
+    align-self: flex-end;
+  }
+  /* Keep the main action and overflow menu together; reserve a separate
+     quiet row for the two progress indicators. Columns follow RTL order. */
+  .habits-page .habit-card {
+    grid-template-columns: minmax(0, 1fr) 46px 52px 44px;
+    gap: 10px 6px;
+    padding: 12px;
+    border-radius: 14px;
+  }
+  .habits-page .habit-identity {
+    grid-column: 1;
+    grid-row: 1;
+    align-items: flex-start;
+    gap: 7px;
+  }
+  .habits-page .habit-identity h3 {
+    font-size: 14px;
+  }
+  .habits-page .habit-description {
+    font-size: 11px;
+  }
+  .habits-page .habit-scope {
+    font-size: 10px;
+  }
+  .habits-page .habit-plant {
+    width: 42px;
+    height: 46px;
+    flex-basis: 42px;
+  }
+  .habits-page .habit-check-area {
+    grid-column: 2 / 4;
+    grid-row: 1;
+    justify-content: flex-end;
+    align-self: start;
+  }
+  .habits-page .habit-check {
+    max-width: 100%;
+    padding-inline: 8px;
+    gap: 5px;
+    font-size: 11px;
+  }
+  .habits-page .habit-check-circle {
+    width: 18px;
+    height: 18px;
+    flex-basis: 18px;
+  }
+  .habits-page .habit-check-unavailable {
+    max-width: 100%;
+    overflow-wrap: anywhere;
+  }
+  .habits-page .habit-actions {
+    grid-column: 4;
+    grid-row: 1;
+    align-self: start;
+  }
+  .habits-page .habit-progress {
+    grid-column: 1 / 3;
+    grid-row: 2;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-rows: 30px auto;
+    align-items: center;
+    gap: 4px 8px;
+  }
+  .habits-page .habit-progress-label {
+    grid-column: 2;
+    grid-row: 1;
+  }
+  .habits-page .habit-progress-track {
+    grid-column: 1;
+    grid-row: 1;
+  }
+  .habits-page .habit-progress-details {
+    grid-column: 1 / 3;
+    grid-row: 2;
+    text-align: right;
+  }
+  .habits-page .habit-streak {
+    grid-column: 3 / 5;
+    grid-row: 2;
+    justify-self: end;
+    align-self: start;
+    min-height: 30px;
+    line-height: 18px;
+    padding: 6px 9px;
+  }
+  .habits-page .habit-streak svg {
+    width: 17px;
+    height: 17px;
+  }
+  .habits-page .bottom-nav {
+    display: flex;
+    justify-content: space-around;
+    gap: 8px;
+    margin-top: 12px;
+    padding: 12px 12px 20px;
+    border-top: 1px solid var(--habits-border);
+    background: var(--input-surface);
+  }
+  .habits-page .bottom-nav a,
+  .habits-page .bottom-nav > span {
+    display: flex;
+    flex: 1;
+    min-width: 0;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    text-decoration: none;
+    color: var(--habits-subtle-text);
+    font-size: 11px;
+  }
+  .habits-page .bottom-nav a.active {
+    color: var(--habits-primary);
+  }
+  .habits-page .bottom-nav img {
+    width: 22px;
+    height: 22px;
+  }
+  .habits-page .page-notice,
+  .habits-page .list-footer {
+    flex-wrap: wrap;
+  }
+}
+/* Very narrow phones: give the title its full usable width, and keep
+   completion within easy reach just below the top-left menu. */
+@media (max-width: 379px) {
+  .habits-page .habit-identity {
+    grid-column: 1 / 4;
+  }
+  .habits-page .habit-check-area {
+    grid-column: 3 / 5;
+    grid-row: 2;
+  }
+  .habits-page .habit-streak {
+    grid-column: 3 / 5;
+    grid-row: 3;
+  }
+  .habits-page .habit-progress {
+    grid-column: 1 / 3;
+    grid-row: 3;
+  }
+}
+@media (max-width: 359px) {
+  .habits-page .page-content {
+    padding-inline: 10px;
+  }
+  .habits-page .welcome-panel time {
+    display: none;
+  }
+  .habits-page .tabs button {
+    font-size: 11px;
+    gap: 3px;
+  }
+  .habits-page .tabs button svg {
+    display: none;
+  }
+  .habits-page .habit-check {
+    padding-inline: 8px;
+  }
+  .habits-page .habit-plant {
+    width: 34px;
+    height: 40px;
+    flex-basis: 34px;
+    padding: 3px;
+  }
+  .habits-page .habit-identity {
+    gap: 5px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .habits-page .habit-card,
+  .habits-page .sort-trigger img,
+  .habits-page .habit-check,
+  .habits-page .habit-progress-track > span,
+  .habits-page .tabs button {
+    transition: none;
+  }
+  .habits-page .habit-check:active:not(:disabled) {
+    transform: none;
+  }
+}
+
+/* The API supplies species and growth stage, not image assets. */
+.habits-page .habit-plant-placeholder {
+  display: grid;
+  place-items: center;
+  color: var(--brand);
+}
+.habits-page .habit-plant-placeholder svg {
+  width: 65%;
+  height: 65%;
+}
+.habits-page .habit-check:disabled,
+.habits-page .habit-menu-trigger:disabled {
+  cursor: not-allowed;
+}
+
+/* Long server-provided content must not enlarge grid tracks. */
+.habits-page .habit-identity-copy,
+.habits-page .habit-check-area,
+.habits-page .habit-progress {
+  min-width: 0;
+}
+.habits-page .habit-identity-copy h3,
+.habits-page .habit-description,
+.habits-page .page-notice p {
+  overflow-wrap: anywhere;
+}
+.habits-page .habit-check {
+  white-space: normal;
+}
