@@ -1,6 +1,5 @@
 import { createMockHabits, localDateKey } from "../data/mockHabits";
 import type { CreateHabitInput, Habit, RecordHabitInput, UpdateHabitInput } from "../types";
-import type { HabitsRepository } from "./habitsRepository";
 
 function cloneHabit(habit: Habit): Habit {
   return {
@@ -23,7 +22,7 @@ function cloneHabit(habit: Habit): Habit {
 }
 
 /** In-memory demonstration only; no server rules for streaks or missed days. */
-export class MockHabitsRepository implements HabitsRepository {
+export class MockHabitsRepository {
   private items: Habit[];
   private nextCustomId = 1;
   private readonly now: Date;

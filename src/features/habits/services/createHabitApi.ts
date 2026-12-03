@@ -1,8 +1,7 @@
 
 import axios from 'axios';
 
-import { api } from '../../../lib/api/axios';
-import { getAccessToken } from '../../../lib/api/authToken';
+import { api } from '../../../shared/api/axios';
 
 import type {
   CreateHabitInput,
@@ -277,26 +276,11 @@ function getCreateErrorMessage(error: unknown): string {
 export async function createHabitOnServer(
   input: CreateHabitInput
 ): Promise<void> {
-  const token = getAccessToken();
-
-  if (!token) {
-    throw new Error(
-      'توکن ورود پیدا نشد. ابتدا در همین مرورگر وارد حساب Habitree شو.'
-    );
-  }
-
   try {
     const payload = toCreateHabitRequest(input);
 
-    await api.post(
-      '/challenges/',
-      payload,
-      {
-        headers: {
-          Authorization: `Bearer ${token}`,
-        },
-      }
-    );
+    // The shared client adds the in-memory session token and refreshes it when needed.
+    await api.post('/challenges/', payload);
   } catch (error) {
     throw new Error(
       getCreateErrorMessage(error),

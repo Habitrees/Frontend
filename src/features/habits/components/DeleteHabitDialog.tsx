@@ -1,16 +1,16 @@
 import { useEffect, useRef } from 'react';
 import { Button } from '../../../shared/components/Button';
-import type { Habit } from '../types';
+import type { HabitCardData } from '../services/habitsMapper';
 
 interface DeleteHabitDialogProps {
-  habit: Habit;
+  habit: Pick<HabitCardData, 'title'>;
   busy: boolean;
   error?: string | null;
   onConfirm: () => Promise<void>;
   onDismiss: () => void;
 }
 
-/** Explicit confirmation before deleting a mock habit; the repository stays the source of truth. */
+/** Explicit confirmation; the parent owns deletion and its API error state. */
 export function DeleteHabitDialog({ habit, busy, error, onConfirm, onDismiss }: DeleteHabitDialogProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
 

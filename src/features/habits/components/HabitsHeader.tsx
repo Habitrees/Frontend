@@ -1,11 +1,12 @@
+import { UserRound } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { decorativeAssets, mobileNavAssets } from './habitAssets';
 
-/** No dashboard link: My Habits is now the landing page of this mock app. */
+/** No dashboard link: My Habits is now the landing page of this app. */
 export function HabitsHeader() {
   return <>
     <header className="topbar">
-      <span className="profile" aria-label="نمایهٔ آزمایشی کاربر">س</span>
+      <span className="profile" aria-label="نمایه کاربر"><UserRound size={20} aria-hidden="true" /></span>
       <span className="icon-button" title="اعلان‌ها هنوز فعال نشده‌اند">
         <img src={decorativeAssets.notification} alt="اعلان‌ها" />
       </span>

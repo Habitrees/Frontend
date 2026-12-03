@@ -1,10 +1,48 @@
-import { Navigate, createBrowserRouter } from 'react-router-dom';
-import { myHabitsRoute } from '../features/habits/routes';
+import { createBrowserRouter } from "react-router-dom";
+import App from "../App";
 
-/** Mock entry point: the separate dashboard was retired in favor of My Habits.
- * The authenticated parent layout / guard will be provided when auth branches merge.
- */
+import LoginPage from "../features/authentication/login/LoginPage";
+
+import ForgotPasswordPage from "../features/authentication/recovery/ForgotPasswordPage";
+import VerifyOtpPage from "../features/authentication/recovery/VerifyOtpPage";
+import ResetPasswordPage from "../features/authentication/recovery/ResetPasswordPage";
+
+import RegisterPhonePage from "../features/authentication/register/RegisterPhonePage";
+import RegisterOtpPage from "../features/authentication/register/RegisterOtpPage";
+import RegisterDetailsPage from "../features/authentication/register/RegisterDetailsPage";
+
+import { RegistrationProvider } from "../features/authentication/register/components/RegistrationProvider";
+import { PasswordRecoveryProvider } from "../features/authentication/recovery/components/PasswordRecoveryProvider";
+
+import { myHabitsRoute } from "../features/habits/routes";
+
 export const router = createBrowserRouter([
-  { path: '/', element: <Navigate to="/my-habits" replace /> },
+  // Home
+  { path: "/", element: <App /> },
+
+  // Login
+  { path: "/login", element: <LoginPage /> },
+
+  // Registration
+  {
+    element: <RegistrationProvider />,
+    children: [
+      { path: "/register", element: <RegisterPhonePage /> },
+      { path: "/register/verify-code", element: <RegisterOtpPage /> },
+      { path: "/register/details", element: <RegisterDetailsPage /> },
+    ],
+  },
+
+  // Password recovery
+  {
+    element: <PasswordRecoveryProvider />,
+    children: [
+      { path: "/forgot-password", element: <ForgotPasswordPage /> },
+      { path: "/verify-reset-code", element: <VerifyOtpPage /> },
+      { path: "/reset-password", element: <ResetPasswordPage /> },
+    ],
+  },
+
+  // My Habits
   myHabitsRoute,
 ]);

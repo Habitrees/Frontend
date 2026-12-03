@@ -6,6 +6,8 @@ import { decorativeAssets } from './habitAssets';
 const SORT_OPTIONS: ReadonlyArray<{ value: HabitSort; label: string }> = [
   { value: 'newest', label: 'جدیدترین' },
   { value: 'oldest', label: 'قدیمی‌ترین' },
+  { value: 'progress', label: 'بیشترین پیشرفت' },
+  { value: 'streak', label: 'بیشترین استمرار' },
 ];
 
 interface HabitSortDropdownProps {
@@ -24,12 +26,17 @@ export function HabitSortDropdown({ value, onChange }: HabitSortDropdownProps) {
 
   useEffect(() => {
     if (!open) return;
-    const outside = (event: PointerEvent) => {
+    optionRefs.current[selectedIndex]?.focus();
+    const outside = (event: PointerEvent | FocusEvent) => {
       if (event.target instanceof Node && !containerRef.current?.contains(event.target)) setOpen(false);
     };
     document.addEventListener('pointerdown', outside);
-    return () => document.removeEventListener('pointerdown', outside);
-  }, [open]);
+    document.addEventListener('focusin', outside);
+    return () => {
+      document.removeEventListener('pointerdown', outside);
+      document.removeEventListener('focusin', outside);
+    };
+  }, [open, selectedIndex]);
 
   const select = (sort: HabitSort) => {
     onChange(sort);
@@ -41,7 +48,7 @@ export function HabitSortDropdown({ value, onChange }: HabitSortDropdownProps) {
     if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
       event.preventDefault();
       setOpen(true);
-      requestAnimationFrame(() => optionRefs.current[selectedIndex]?.focus());
+      if (open) optionRefs.current[selectedIndex]?.focus();
     } else if (event.key === 'Escape' && open) {
       event.preventDefault();
       setOpen(false);
@@ -56,11 +63,16 @@ export function HabitSortDropdown({ value, onChange }: HabitSortDropdownProps) {
       triggerRef.current?.focus();
       return;
     }
+    if (event.key === 'Tab' && event.shiftKey) {
+      event.preventDefault();
+      setOpen(false);
+      triggerRef.current?.focus();
+      return;
+    }
     if (event.key === 'ArrowDown') next = (index + 1) % SORT_OPTIONS.length;
     else if (event.key === 'ArrowUp') next = (index - 1 + SORT_OPTIONS.length) % SORT_OPTIONS.length;
     else if (event.key === 'Home') next = 0;
     else if (event.key === 'End') next = SORT_OPTIONS.length - 1;
-    else if (event.key === 'Tab') { setOpen(false); return; }
     else return;
     event.preventDefault();
     optionRefs.current[next]?.focus();
@@ -71,7 +83,7 @@ export function HabitSortDropdown({ value, onChange }: HabitSortDropdownProps) {
       <span id={`${menuId}-label`} className="sort-label">مرتب‌سازی</span>
       <button ref={triggerRef} type="button" className="sort-trigger"
         aria-labelledby={`${menuId}-label ${menuId}-value`}
-        aria-haspopup="listbox" aria-expanded={open} aria-controls={menuId}
+        aria-haspopup="listbox" aria-expanded={open} aria-controls={open ? menuId : undefined}
         onClick={() => setOpen((wasOpen) => !wasOpen)} onKeyDown={onTriggerKeyDown}>
         <span id={`${menuId}-value`}>{SORT_OPTIONS[selectedIndex]?.label}</span>
         <img className={open ? 'rotate' : ''} src={decorativeAssets.sortChevron} alt="" aria-hidden="true" />
@@ -79,7 +91,7 @@ export function HabitSortDropdown({ value, onChange }: HabitSortDropdownProps) {
       {open && (
         <div id={menuId} className="sort-options" role="listbox" aria-labelledby={`${menuId}-label`}>
           {SORT_OPTIONS.map((option, index) => (
-            <button key={option.value} type="button" role="option" aria-selected={option.value === value}
+            <button key={option.value} type="button" role="option" tabIndex={-1} aria-selected={option.value === value}
               ref={(node) => { optionRefs.current[index] = node; }}
               onKeyDown={(event) => onOptionKeyDown(event, index)}
               onClick={() => select(option.value)}>
