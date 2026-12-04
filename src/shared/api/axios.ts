@@ -1,123 +1,253 @@
-// // import axios from "axios";
+import axios, {
+  type AxiosInstance,
+  type InternalAxiosRequestConfig,
+} from "axios";
 
-// // // The backend returns access JWT in JSON and sets refresh JWT in an HttpOnly cookie.
-// // // Access is memory-only (cleared on reload); never store it in Web Storage.
-// // let accessToken: string | null = null;
-// // export function setAccessToken(token: string | null): void { accessToken = token; }
-// // export function clearAccessToken(): void { accessToken = null; }
+// Django owns the refresh cookie; access JWTs exist only in module memory.
+// A temporary access token may be supplied for local development only.
+let accessToken: string | null = import.meta.env.DEV
+  ? import.meta.env.VITE_DEV_ACCESS_TOKEN || null
+  : null;
+let sessionVersion = 0;
+let refreshInFlight: {
+  version: number;
+  promise: Promise<string>;
+} | null = null;
+let sessionChanging = false;
 
-// // export const api = axios.create({
-// //   baseURL: import.meta.env.VITE_API_BASE_URL || "/api",
-// //   withCredentials: true,
-// //   headers: { "Content-Type": "application/json" },
-// // });
+export function getAccessToken(): string | null {
+  return accessToken;
+}
 
-// // api.interceptors.request.use((config) => {
-// //   const isPublicAuthRequest = /^\/auth\/(?:login\/|register\/|password-reset\/)/.test(config.url ?? "");
-// //   if (accessToken && !isPublicAuthRequest) config.headers.set("Authorization", `Bearer ${accessToken}`);
-// //   return config;
-// // });
-
-
-
-
-
-
-
-
-import axios from "axios";
-
-// Access token is kept in memory.
-// Temporary development token is loaded from .env.local.
-let accessToken: string | null =
-  import.meta.env.DEV
-    ? import.meta.env.VITE_DEV_ACCESS_TOKEN || null
-    : null;
-
-// Set token after login
 export function setAccessToken(token: string | null): void {
+  sessionVersion++;
   accessToken = token;
 }
 
-// Clear token on logout
 export function clearAccessToken(): void {
-  accessToken = null;
+  setAccessToken(null);
+}
+
+export async function beginSessionChange(): Promise<void> {
+  if (sessionChanging) {
+    throw new Error("Authentication is already changing");
+  }
+
+  const pending = refreshInFlight?.promise;
+  clearAccessToken();
+  sessionChanging = true;
+
+  try {
+    await pending;
+  } catch {
+    /* superseded */
+  }
+}
+
+export function endSessionChange(): void {
+  sessionChanging = false;
 }
 
 export const api = axios.create({
   baseURL: import.meta.env.VITE_API_BASE_URL || "/api",
   withCredentials: true,
-  headers: {
-    "Content-Type": "application/json",
-  },
+  timeout: 15000,
+  headers: { "Content-Type": "application/json" },
 });
 
-// Attach access token to protected requests
-api.interceptors.request.use((config) => {
-  const isPublicAuthRequest = /^\/auth\/(?:login\/|register\/|password-reset\/)/.test(
-    config.url ?? ""
-  );
+export async function csrfPost<T>(
+  client: AxiosInstance,
+  url: string,
+  body: object = {}
+) {
+  const { data } = await client.get<{ csrfToken: string }>("/auth/csrf/");
 
-  if (accessToken && !isPublicAuthRequest) {
-    config.headers.set(
-      "Authorization",
-      `Bearer ${accessToken}`
-    );
+  if (typeof data?.csrfToken !== "string" || !data.csrfToken) {
+    throw new SessionStateError("invalid-response", "Invalid CSRF response");
+  }
+
+  return client.post<T>(url, body, {
+    headers: { "X-CSRFToken": data.csrfToken },
+  });
+}
+
+export async function refreshAccessToken(): Promise<string> {
+  if (sessionChanging) {
+    throw new SessionStateError("unavailable", "Authentication is changing");
+  }
+
+  const version = sessionVersion;
+
+  if (refreshInFlight?.version === version) {
+    return refreshInFlight.promise;
+  }
+
+  const promise = (async () => {
+    try {
+      const { data } = await csrfPost<{ access: string }>(
+        api,
+        "/auth/token/refresh/"
+      );
+
+      if (typeof data?.access !== "string" || !data.access.trim()) {
+        throw new SessionStateError(
+          "invalid-response",
+          "Invalid refresh response"
+        );
+      }
+
+      if (sessionVersion !== version) {
+        throw new SessionStateError(
+          "unavailable",
+          "Authentication changed during refresh"
+        );
+      }
+
+      accessToken = data.access;
+      return data.access;
+    } catch (error) {
+      if (
+        sessionVersion === version &&
+        axios.isAxiosError(error) &&
+        error.response?.status === 401
+      ) {
+        clearAccessToken();
+      }
+
+      throw error;
+    } finally {
+      if (refreshInFlight?.version === version) {
+        refreshInFlight = null;
+      }
+    }
+  })();
+
+  refreshInFlight = { version, promise };
+  return promise;
+}
+
+export async function logout(): Promise<void> {
+  await beginSessionChange();
+
+  try {
+    await csrfPost(api, "/auth/token/blacklist/");
+  } finally {
+    endSessionChange();
+  }
+}
+
+type SessionRequest = InternalAxiosRequestConfig & {
+  authRetried?: boolean;
+  authVersion?: number;
+};
+
+function isProtectedRequest(config: InternalAxiosRequestConfig): boolean {
+  const path = config.url ?? "";
+
+  return (
+    config.baseURL === api.defaults.baseURL &&
+    path.startsWith("/") &&
+    !path.startsWith("//") &&
+    !path.startsWith("/auth/")
+  );
+}
+
+// Identify a rejected retry without clearing a newer session.
+export function handleRetriedUnauthorized(error: unknown): boolean {
+  if (
+    !axios.isAxiosError(error) ||
+    error.response?.status !== 401 ||
+    !error.config
+  ) {
+    return false;
+  }
+
+  const config: SessionRequest = error.config;
+
+  if (!isProtectedRequest(config) || !config.authRetried) {
+    return false;
+  }
+
+  if (
+    !sessionChanging &&
+    config.authVersion === sessionVersion &&
+    accessToken &&
+    config.headers.get("Authorization") === `Bearer ${accessToken}`
+  ) {
+    clearAccessToken();
+  }
+
+  return true;
+}
+
+api.interceptors.request.use((config: SessionRequest) => {
+  if (isProtectedRequest(config)) {
+    if (sessionChanging) {
+      throw new SessionStateError("unavailable", "Authentication is changing");
+    }
+
+    if (config.authRetried && config.authVersion !== sessionVersion) {
+      throw new SessionStateError(
+        "unavailable",
+        "Authentication changed before retry"
+      );
+    }
+
+    config.authVersion = sessionVersion;
+
+    if (accessToken) {
+      config.headers.set("Authorization", `Bearer ${accessToken}`);
+    } else {
+      config.headers.delete("Authorization");
+    }
+  } else if (config.url?.startsWith("/auth/")) {
+    config.headers.delete("Authorization");
   }
 
   return config;
 });
 
-// set_item from local storagae / get from localstorage
+api.interceptors.response.use(undefined, async (error: unknown) => {
+  if (
+    !axios.isAxiosError(error) ||
+    error.response?.status !== 401 ||
+    !error.config
+  ) {
+    throw error;
+  }
 
+  const config: SessionRequest = error.config;
 
+  if (
+    !isProtectedRequest(config) ||
+    config.authRetried ||
+    sessionChanging ||
+    config.authVersion !== sessionVersion
+  ) {
+    throw error;
+  }
 
+  config.authRetried = true;
 
+  if (
+    !accessToken ||
+    config.headers.get("Authorization") === `Bearer ${accessToken}`
+  ) {
+    await refreshAccessToken();
+  }
 
-// import axios from "axios";
+  if (config.authVersion !== sessionVersion) {
+    throw error;
+  }
 
-// // Access token is kept in memory.
-// // Development token is loaded only from .env.local.
-// let accessToken: string | null = import.meta.env.DEV
-//   ? import.meta.env.VITE_DEV_ACCESS_TOKEN || null
-//   : null;
+  return api.request(config);
+});
+export class SessionStateError extends Error {
+  readonly reason: "invalid-response" | "unavailable";
 
-// // Set access token after successful login
-// export function setAccessToken(token: string | null): void {
-//   accessToken = token;
-// }
-
-// // Clear access token on logout
-// export function clearAccessToken(): void {
-//   accessToken = null;
-// }
-
-// // Shared Axios instance
-// export const api = axios.create({
-//   baseURL: import.meta.env.VITE_API_BASE_URL || "/api",
-//   withCredentials: true,
-//   headers: {
-//     Accept: "application/json",
-//   },
-// });
-
-// // Attach access token to protected requests
-// api.interceptors.request.use((config) => {
-//   const requestUrl = config.url ?? "";
-
-//   // Public authentication endpoints
-//   const isPublicAuthRequest =
-//     /(?:^|\/)auth\/(?:csrf|login|register|password-reset)\/?(?:\?.*)?$/.test(
-//       requestUrl
-//     );
-
-//   // Attach Bearer token only to protected requests
-//   if (accessToken && !isPublicAuthRequest) {
-//     config.headers.set(
-//       "Authorization",
-//       `Bearer ${accessToken}`
-//     );
-//   }
-
-//   return config;
-// });
+  constructor(reason: "invalid-response" | "unavailable", message: string) {
+    super(message);
+    this.name = "SessionStateError";
+    this.reason = reason;
+  }
+}
