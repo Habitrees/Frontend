@@ -1,5 +1,6 @@
 import { createBrowserRouter } from "react-router-dom";
 import App from "../App";
+import GardenPage from "../features/garden/GardenPage";
 
 import LoginPage from "../features/authentication/login/LoginPage";
 
@@ -31,6 +32,10 @@ export const router = createBrowserRouter([
       { path: "/register/verify-code", element: <RegisterOtpPage /> },
       { path: "/register/details", element: <RegisterDetailsPage /> },
     ],
+  },
+  {
+    path: "/garden",
+    element: <GardenPage />,
   },
 
   // Password recovery

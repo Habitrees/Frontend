@@ -34,4 +34,3 @@
   console.log('pageerrors:', errors);
   await browser.close();
 })();
-

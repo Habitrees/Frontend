@@ -9,6 +9,12 @@ test.beforeEach(async ({ page }) => {
       json: { csrfToken },
     })
   );
+  // Successful login navigates to My Habits, which loads the challenge list.
+  // Keep that follow-up request inside the test instead of reaching Vite's
+  // local backend proxy.
+  await page.route("**/api/challenges/**", (route) =>
+    route.fulfill({ status: 200, json: { counts: { all: 0, today: 0, completed: 0 }, results: [] } })
+  );
 });
 
 test("login validates required fields and focuses the first invalid input", async ({

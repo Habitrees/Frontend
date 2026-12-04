@@ -1,4 +1,5 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test } from './fixtures/habits-api';
+import type { Page } from '@playwright/test';
 
 async function openCreateHabitModal(page: Page) {
   await page.goto('/my-habits');

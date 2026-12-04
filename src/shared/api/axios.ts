@@ -4,7 +4,10 @@ import axios, {
 } from "axios";
 
 // Django owns the refresh cookie; access JWTs exist only in module memory.
-let accessToken: string | null = null;
+// A temporary access token may be supplied for local development only.
+let accessToken: string | null = import.meta.env.DEV
+  ? import.meta.env.VITE_DEV_ACCESS_TOKEN || null
+  : null;
 let sessionVersion = 0;
 let refreshInFlight: {
   version: number;

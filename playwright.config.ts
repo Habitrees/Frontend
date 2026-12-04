@@ -29,6 +29,7 @@ const useInstalledChrome =
 
 export default defineConfig({
   testDir: "./e2e",
+  workers: 4,
   reporter: [
     ["list"],
     ["html", { outputFolder: "playwright-report", open: "never" }],
