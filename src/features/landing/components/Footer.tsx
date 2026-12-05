@@ -16,9 +16,9 @@ const aboutLinks: FooterLink[] = [
   { label: "سؤالات متداول", href: "/faq" },
 ];
 
-function FooterLinkList({ links }: { links: FooterLink[] }) {
+function FooterLinkList({ links, label }: { links: FooterLink[]; label: string }) {
   return (
-    <nav className="flex flex-col items-start gap-3">
+    <nav aria-label={label} className="flex flex-col items-start gap-3">
       {links.map((link) => {
         const className =
           "group inline-flex items-center gap-2 text-[13px] leading-7 text-on-primary/75 transition-all duration-200 hover:translate-x-[-3px] hover:text-on-primary";
@@ -78,20 +78,20 @@ export default function Footer() {
           <div className="col-span-2 grid grid-cols-2 gap-x-8 md:col-span-1 md:gap-x-12 lg:gap-x-16">
             {/* Quick access */}
             <div className="flex flex-col items-start gap-3">
-              <h3 className="text-[15px] font-bold text-on-primary">
+              <h2 className="text-[15px] font-bold text-on-primary">
                 دسترسی سریع
-              </h3>
+              </h2>
 
-              <FooterLinkList links={productLinks} />
+              <FooterLinkList links={productLinks} label="دسترسی سریع" />
             </div>
 
             {/* About */}
             <div className="flex flex-col items-start gap-3">
-              <h3 className="text-[15px] font-bold text-on-primary">
+              <h2 className="text-[15px] font-bold text-on-primary">
                 بیشتر درباره Habitree
-              </h3>
+              </h2>
 
-              <FooterLinkList links={aboutLinks} />
+              <FooterLinkList links={aboutLinks} label="بیشتر درباره Habitree" />
             </div>
           </div>
         </div>

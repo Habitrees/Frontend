@@ -4,12 +4,12 @@ import Footer from "../components/Footer";
 
 export default function FAQPage() {
   return (
-    <main dir="rtl" className="min-h-screen w-full overflow-x-hidden bg-background font-sans text-right">
+    <div dir="rtl" className="min-h-screen w-full bg-background font-sans text-right">
       <Navbar />
-      <div className="min-h-[55vh]">
+      <main className="min-h-[55vh]">
         <FAQ />
-      </div>
+      </main>
       <Footer />
-    </main>
+    </div>
   );
 }

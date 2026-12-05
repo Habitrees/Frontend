@@ -6,16 +6,18 @@ import Footer from "./components/Footer";
 
 export default function LandingPage() {
   return (
-    <main
+    <div
       id="top"
       dir="rtl"
-      className="min-h-screen w-full overflow-x-hidden bg-background font-sans text-right"
+      className="min-h-screen w-full bg-background font-sans text-right"
     >
       <Navbar />
-      <Hero />
-      <Features />
-      <HowItWorks />
+      <main>
+        <Hero />
+        <Features />
+        <HowItWorks />
+      </main>
       <Footer />
-    </main>
+    </div>
   );
 }

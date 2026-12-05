@@ -40,9 +40,9 @@ export default function FAQ() {
     >
       <div className="mx-auto flex w-full max-w-[920px] flex-col gap-7">
         <div>
-          <h2 className="text-[27px] font-extrabold leading-[1.65] text-brand-dark md:text-[32px]">
+          <h1 className="text-[27px] font-extrabold leading-[1.65] text-brand-dark md:text-[32px]">
             سؤالات متداول
-          </h2>
+          </h1>
           <p className="mt-2 text-[14px] leading-[2] text-botanical-copy">
             پاسخ چند سؤال درباره ساخت عادت و استفاده از Habitree.
           </p>
@@ -54,39 +54,39 @@ export default function FAQ() {
             const panelId = `faq-answer-${index}`;
 
             return (
-              <article
+              <div
                 key={item.question}
-                className={`overflow-hidden rounded-2xl border transition-colors duration-200 ${
+                className={`rounded-2xl border transition-colors duration-200 ${
                   isOpen
                     ? "border-brand/25 bg-surface-soft/35"
                     : "border-surface-soft bg-background"
                 }`}
               >
-                <button
-                  type="button"
-                  aria-expanded={isOpen}
-                  aria-controls={panelId}
-                  onClick={() => setOpenIndex(isOpen ? null : index)}
-                  className="flex min-h-[62px] w-full items-center justify-between gap-4 px-5 py-4 text-right"
-                >
-                  <span className="text-[14px] font-bold leading-[1.9] text-brand-dark md:text-[15px]">
-                    {item.question}
-                  </span>
-                  <ChevronDown
-                    aria-hidden="true"
-                    className={`size-5 shrink-0 text-brand transition-transform duration-200 ${
-                      isOpen ? "rotate-180" : "rotate-0"
-                    }`}
-                  />
-                </button>
-                {isOpen && (
-                  <div id={panelId} className="px-5 pb-5">
-                    <p className="border-t border-brand/10 pt-3 text-[13px] leading-[2.1] text-botanical-copy md:text-[14px]">
-                      {item.answer}
-                    </p>
-                  </div>
-                )}
-              </article>
+                <h2>
+                  <button
+                    type="button"
+                    aria-expanded={isOpen}
+                    aria-controls={panelId}
+                    onClick={() => setOpenIndex(isOpen ? null : index)}
+                    className="flex min-h-[62px] w-full items-center justify-between gap-4 px-5 py-4 text-right"
+                  >
+                    <span className="text-[14px] font-bold leading-[1.9] text-brand-dark md:text-[15px]">
+                      {item.question}
+                    </span>
+                    <ChevronDown
+                      aria-hidden="true"
+                      className={`size-5 shrink-0 text-brand transition-transform duration-200 ${
+                        isOpen ? "rotate-180" : "rotate-0"
+                      }`}
+                    />
+                  </button>
+                </h2>
+                <div hidden={!isOpen} id={panelId} className="px-5 pb-5">
+                  <p className="border-t border-brand/10 pt-3 text-[13px] leading-[2.1] text-botanical-copy md:text-[14px]">
+                    {item.answer}
+                  </p>
+                </div>
+              </div>
             );
           })}
         </div>
