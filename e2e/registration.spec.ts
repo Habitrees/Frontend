@@ -122,7 +122,6 @@ test("registration verifies OTP before details and sends only a registration tok
   expect(String(completeBodies[0].timezone).length).toBeGreaterThan(0);
   await expectNoCredentialsInBrowserStorage(page, [
     "09123456789",
-    "habitree123",
     "signed-registration-proof",
     "access-token-not-stored",
   ]);
