@@ -17,6 +17,7 @@ import RegisterDetailsPage from "../features/authentication/register/RegisterDet
 import { RegistrationProvider } from "../features/authentication/register/components/RegistrationProvider";
 import { PasswordRecoveryProvider } from "../features/authentication/recovery/components/PasswordRecoveryProvider";
 
+import { SidebarLayout } from "./layout/SidebarLayout";
 import GardenPage from "../features/garden/GardenPage";
 import { myHabitsRoute } from "../features/habits/routes";
 
@@ -48,11 +49,11 @@ export const router = createBrowserRouter([
     ],
   },
 
-  // Main Features
   {
-    path: "/garden",
-    element: <GardenPage />,
+    element: <SidebarLayout />,
+    children: [
+      { path: "/garden", element: <GardenPage /> },
+      myHabitsRoute,
+    ],
   },
-
-  myHabitsRoute,
 ]);

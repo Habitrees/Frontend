@@ -1,0 +1,131 @@
+.sidebar-surface {
+  background: var(--background);
+  box-shadow: var(--brand-shadow-soft);
+}
+
+.sidebar-account {
+  background: linear-gradient(
+    125deg,
+    var(--sage-panel-end),
+    var(--sage-soft) 68%,
+    var(--background)
+  );
+  border: 1px solid color-mix(in srgb, var(--sage-border) 65%, transparent);
+}
+
+.sidebar-flower {
+  position: absolute;
+  inset-inline-end: -0.6rem;
+  bottom: -0.75rem;
+  width: 5.5rem;
+  height: 5.5rem;
+  object-fit: contain;
+  pointer-events: none;
+  transform: rotate(-8deg);
+  z-index: -1;
+}
+
+.sidebar-avatar,
+.sidebar-icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+}
+
+.sidebar-avatar {
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: 50% 50% 38% 50%;
+  background: var(--sage-dark);
+  color: var(--on-primary);
+  font-size: 1.125rem;
+  font-weight: 700;
+}
+
+.sidebar-link {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-height: 3.125rem;
+  padding-inline: 0.625rem 0.875rem;
+  border: 1px solid transparent;
+  border-radius: 1rem;
+  color: var(--login-text);
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.sidebar-icon {
+  width: 2rem;
+  height: 2rem;
+  border-radius: 0.7rem;
+  background: var(--input-surface);
+  border: 1px solid var(--habits-border);
+}
+
+.sidebar-icon-habits {
+  color: var(--brand);
+  background: var(--habits-soft);
+}
+
+.sidebar-icon-garden {
+  color: var(--sage-dark);
+  background: var(--sage-soft);
+}
+
+.sidebar-icon-groups {
+  color: var(--registration-panel-title);
+  background: var(--registration-botanical-mid);
+}
+
+.sidebar-icon-reports {
+  color: var(--sage-dark);
+  background: var(--sage-panel-end);
+}
+
+.sidebar-icon-settings {
+  color: var(--botanical-copy);
+  background: var(--botanical-start);
+}
+
+.sidebar-link[href]:not([aria-current="page"]):hover,
+.sidebar-exit:hover {
+  background: var(--habits-soft);
+}
+
+.sidebar-link[aria-current="page"] {
+  background: var(--brand-dark);
+  color: var(--on-primary);
+  box-shadow: var(--brand-shadow-soft);
+}
+
+.sidebar-link[aria-current="page"] .sidebar-icon {
+  border-color: transparent;
+}
+.sidebar-unavailable {
+  color: var(--login-muted);
+}
+.sidebar-unavailable .sidebar-icon {
+  opacity: 0.82;
+}
+
+.sidebar-content :is(a, button):focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  dialog.sidebar-surface[open] {
+    animation: sidebar-enter 180ms ease-out;
+  }
+  @keyframes sidebar-enter {
+    from {
+      transform: translateX(1rem);
+      opacity: 0;
+    }
+    to {
+      transform: translateX(0);
+      opacity: 1;
+    }
+  }
+}
