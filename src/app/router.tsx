@@ -16,6 +16,7 @@ import { RegistrationProvider } from "../features/authentication/register/compon
 import { PasswordRecoveryProvider } from "../features/authentication/recovery/components/PasswordRecoveryProvider";
 
 import { myHabitsRoute } from "../features/habits/routes";
+import { createGroupRoute } from "../features/create-group/routes";
 
 export const router = createBrowserRouter([
   // Home
@@ -50,4 +51,5 @@ export const router = createBrowserRouter([
 
   // My Habits
   myHabitsRoute,
+  createGroupRoute,
 ]);
