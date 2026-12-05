@@ -13,10 +13,7 @@ import { createHabitOnServer } from "./services/createHabitApi";
 import type { CreateHabitInput } from "./types";
 import { celebrateHabitCompletion } from "./utils/celebrateHabitCompletion";
 import { HabitFilters } from "./components/HabitFilters";
-import {
-  HabitsHeader,
-  HabitsMobileNavigation,
-} from "./components/HabitsHeader";
+import { HabitsHeader } from "./components/HabitsHeader";
 import { useHabits } from "./hooks/useHabits";
 import type { HabitsListRepository } from "./services/habitsRepository";
 import { httpHabitsRepository } from "./services/httpHabitsRepository";
@@ -330,7 +327,6 @@ export function HabitsPage({
               onSubmit={saveNewHabit}
             />
           )}
-          <HabitsMobileNavigation />
         </div>
       </div>
     </MotionConfig>

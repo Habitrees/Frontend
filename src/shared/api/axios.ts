@@ -11,6 +11,34 @@ let accessToken: string | null = import.meta.env.DEV
 
 // Only a server-issued login or refresh result confirms a user session.
 let authenticated: boolean | null = null;
+const usernameStorageKey = "habitree.username";
+const legacyUsernameStorageKey = "habitree.session.username";
+let sessionUsername: string | null =
+  window.localStorage.getItem(usernameStorageKey) ??
+  window.sessionStorage.getItem(legacyUsernameStorageKey);
+
+if (sessionUsername) {
+  window.localStorage.setItem(usernameStorageKey, sessionUsername);
+  window.sessionStorage.removeItem(legacyUsernameStorageKey);
+}
+export function getSessionUsername(): string | null {
+  return sessionUsername;
+}
+
+export function setSessionUsername(username: string | null): void {
+  const nextUsername = username?.trim() || null;
+  sessionUsername = nextUsername;
+
+  if (nextUsername) {
+    window.localStorage.setItem(usernameStorageKey, nextUsername);
+  } else {
+    window.localStorage.removeItem(usernameStorageKey);
+    window.sessionStorage.removeItem(legacyUsernameStorageKey);
+  }
+
+  sessionListeners.forEach((listener) => listener());
+}
+
 const sessionListeners = new Set<() => void>();
 
 export function getAuthenticatedSession(): boolean | null {
@@ -24,11 +52,18 @@ export function subscribeToSession(listener: () => void): () => void {
   };
 }
 
-function updateAccessToken(token: string | null): void {
+function updateAccessToken(
+  token: string | null,
+  username: string | null = sessionUsername,
+): void {
   accessToken = token;
   const next = Boolean(token);
 
-  if (authenticated === next) return;
+  const nextUsername = next ? username : null;
+  if (authenticated === next && sessionUsername === nextUsername) return;
+  sessionUsername = nextUsername;
+  if (nextUsername) window.localStorage.setItem(usernameStorageKey, nextUsername);
+  else window.localStorage.removeItem(usernameStorageKey);
 
   authenticated = next;
   sessionListeners.forEach((listener) => listener());
@@ -47,9 +82,12 @@ export function getAccessToken(): string | null {
   return accessToken;
 }
 
-export function setAccessToken(token: string | null): void {
+export function setAccessToken(
+  token: string | null,
+  username: string | null = null,
+): void {
   sessionVersion++;
-  updateAccessToken(token);
+  updateAccessToken(token, username);
 }
 
 export function clearAccessToken(): void {
@@ -89,7 +127,7 @@ export const api = axios.create({
 export async function csrfPost<T>(
   client: AxiosInstance,
   url: string,
-  body: object = {}
+  body: object = {},
 ) {
   const { data } = await client.get<{ csrfToken: string }>("/auth/csrf/");
 
@@ -117,26 +155,31 @@ export async function refreshAccessToken(): Promise<string> {
 
   const promise = (async () => {
     try {
-      const { data } = await csrfPost<{ access: string }>(
-        api,
-        "/auth/token/refresh/"
-      );
+      const { data } = await csrfPost<{
+        access: string;
+        user?: { username?: string };
+      }>(api, "/auth/token/refresh/");
 
       if (typeof data?.access !== "string" || !data.access.trim()) {
         throw new SessionStateError(
           "invalid-response",
-          "Invalid refresh response"
+          "Invalid refresh response",
         );
       }
 
       if (sessionVersion !== version) {
         throw new SessionStateError(
           "unavailable",
-          "Authentication changed during refresh"
+          "Authentication changed during refresh",
         );
       }
 
-      updateAccessToken(data.access);
+      updateAccessToken(
+        data.access,
+        typeof data.user?.username === "string"
+          ? data.user.username
+          : sessionUsername,
+      );
 
       return data.access;
     } catch (error) {
@@ -165,10 +208,13 @@ export async function refreshAccessToken(): Promise<string> {
 }
 
 export async function logout(): Promise<void> {
-  await beginSessionChange();
-
+  if (sessionChanging) throw new Error("Authentication is already changing");
+  sessionChanging = true;
   try {
+    // Finish a pending cookie rotation before invalidating the current refresh cookie.
+    await refreshInFlight?.promise.catch(() => undefined);
     await csrfPost(api, "/auth/token/blacklist/");
+    clearAccessToken();
   } finally {
     endSessionChange();
   }
@@ -227,7 +273,7 @@ api.interceptors.request.use((config: SessionRequest) => {
     if (config.authRetried && config.authVersion !== sessionVersion) {
       throw new SessionStateError(
         "unavailable",
-        "Authentication changed before retry"
+        "Authentication changed before retry",
       );
     }
 

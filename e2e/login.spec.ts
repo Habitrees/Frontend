@@ -2,6 +2,29 @@ import { test, expect } from "@playwright/test";
 
 const csrfToken = "mock-csrf-token-for-test-only";
 
+async function expectNoCredentialsInBrowserStorage(
+  page: import("@playwright/test").Page,
+  secrets: string[],
+) {
+  const entries = await page.evaluate(() => {
+    const read = (storage: Storage) =>
+      Array.from({ length: storage.length }, (_, index) => {
+        const key = storage.key(index)!;
+        return [key, storage.getItem(key) ?? ""] as const;
+      });
+    return { local: read(localStorage), session: read(sessionStorage) };
+  });
+
+  const allEntries = [...entries.local, ...entries.session];
+  const sensitiveKey = /(?:access|refresh|registration)[_-]?token|password|credential/i;
+  expect(allEntries.filter(([key]) => sensitiveKey.test(key))).toEqual([]);
+
+  for (const [, value] of allEntries) {
+    for (const secret of secrets) expect(value).not.toContain(secret);
+    expect(value).not.toMatch(/\beyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\b/);
+  }
+}
+
 test.beforeEach(async ({ page }) => {
   await page.route("**/api/auth/csrf/", (route) =>
     route.fulfill({
@@ -83,12 +106,11 @@ for (const rememberMe of [false, true]) {
       },
     ]);
     expect(csrfHeaders).toEqual([csrfToken]);
-    expect(
-      await page.evaluate(() => ({
-        local: localStorage.length,
-        session: sessionStorage.length,
-      }))
-    ).toEqual({ local: 0, session: 0 });
+    await expectNoCredentialsInBrowserStorage(page, [
+      "09123456789",
+      "some-password",
+      "mock-access-for-test-only",
+    ]);
   });
 }
 

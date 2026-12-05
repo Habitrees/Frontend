@@ -38,7 +38,7 @@
   min-width: 0;
 }
 
-/* Lightweight app shell: no dashboard and no desktop sidebar. */
+/* My Habits page header. */
 .habits-page .topbar {
   height: 76px;
   display: flex;
@@ -85,10 +85,6 @@
 .habits-page .brand-mark img {
   width: 26px;
   height: 26px;
-}
-.habits-page .tablet-nav,
-.habits-page .bottom-nav {
-  display: none;
 }
 /* Keep a reading-width workspace even on very wide monitors. */
 .habits-page .page-content {
@@ -727,22 +723,6 @@
 }
 
 @media (max-width: 1080px) {
-  .habits-page .tablet-nav {
-    display: flex;
-    justify-content: flex-start;
-    gap: 22px;
-    padding: 12px 24px;
-  }
-  .habits-page .tablet-nav a,
-  .habits-page .tablet-nav span {
-    color: var(--habits-subtle-text);
-    font-size: 13px;
-    text-decoration: none;
-    font-weight: 700;
-  }
-  .habits-page .tablet-nav a.active {
-    color: var(--habits-primary);
-  }
   .habits-page .page-content {
     padding: 20px 24px 34px;
   }
@@ -813,9 +793,6 @@
   .habits-page .topbar {
     height: 64px;
     padding-inline: 16px;
-  }
-  .habits-page .tablet-nav {
-    display: none;
   }
   .habits-page .page-content {
     padding: 16px 16px 28px;
@@ -983,34 +960,6 @@
   .habits-page .habit-streak svg {
     width: 17px;
     height: 17px;
-  }
-  .habits-page .bottom-nav {
-    display: flex;
-    justify-content: space-around;
-    gap: 8px;
-    margin-top: 12px;
-    padding: 12px 12px 20px;
-    border-top: 1px solid var(--habits-border);
-    background: var(--input-surface);
-  }
-  .habits-page .bottom-nav a,
-  .habits-page .bottom-nav > span {
-    display: flex;
-    flex: 1;
-    min-width: 0;
-    flex-direction: column;
-    align-items: center;
-    gap: 4px;
-    text-decoration: none;
-    color: var(--habits-subtle-text);
-    font-size: 11px;
-  }
-  .habits-page .bottom-nav a.active {
-    color: var(--habits-primary);
-  }
-  .habits-page .bottom-nav img {
-    width: 22px;
-    height: 22px;
   }
   .habits-page .page-notice,
   .habits-page .list-footer {

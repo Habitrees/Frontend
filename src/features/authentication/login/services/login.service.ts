@@ -49,7 +49,7 @@ const backendLoginAdapter: LoginAdapter = async (client, credentials, options) =
     }
     // Access token is held only in module memory and automatically added to API requests.
     // Refresh token is set by Django through Set-Cookie and is not readable from JS.
-    setAccessToken(data.access);
+    setAccessToken(data.access, user.username);
     return { user: { id: user.id, phone: user.phone, username: user.username, fullName: user.full_name } };
   } catch (error) { throw toLoginError(error); }
   finally { endSessionChange(); }

@@ -3,6 +3,26 @@ import type { Page } from "@playwright/test";
 
 const csrfToken = "mock-csrf-token-for-test-only";
 
+async function expectNoCredentialsInBrowserStorage(page: Page, secrets: string[]) {
+  const entries = await page.evaluate(() => {
+    const read = (storage: Storage) =>
+      Array.from({ length: storage.length }, (_, index) => {
+        const key = storage.key(index)!;
+        return [key, storage.getItem(key) ?? ""] as const;
+      });
+    return { local: read(localStorage), session: read(sessionStorage) };
+  });
+
+  const allEntries = [...entries.local, ...entries.session];
+  const sensitiveKey = /(?:access|refresh|registration)[_-]?token|password|credential/i;
+  expect(allEntries.filter(([key]) => sensitiveKey.test(key))).toEqual([]);
+
+  for (const [, value] of allEntries) {
+    for (const secret of secrets) expect(value).not.toContain(secret);
+    expect(value).not.toMatch(/\beyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\b/);
+  }
+}
+
 test.beforeEach(async ({ page }) => {
   await page.route("**/api/auth/csrf/", (route) => route.fulfill({ status: 200, json: { csrfToken } }));
 });
@@ -100,7 +120,11 @@ test("registration verifies OTP before details and sends only a registration tok
   expect(completeBodies[0]).not.toHaveProperty("code");
   expect(completeBodies[0]).not.toHaveProperty("phone");
   expect(String(completeBodies[0].timezone).length).toBeGreaterThan(0);
-  expect(await page.evaluate(() => ({ local: localStorage.length, session: sessionStorage.length }))).toEqual({ local: 0, session: 0 });
+  await expectNoCredentialsInBrowserStorage(page, [
+    "09123456789",
+    "signed-registration-proof",
+    "access-token-not-stored",
+  ]);
 });
 
 test("a registered phone is reported using the backend's 409 response", async ({ page }) => {
