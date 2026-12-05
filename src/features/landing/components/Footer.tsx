@@ -1,5 +1,4 @@
 import { Link } from "react-router-dom";
-import brandIcon from "../../../assets/73806.svg";
 
 type FooterLink = {
   label: string;
@@ -67,14 +66,6 @@ export default function Footer() {
             >
               <span className="text-[25px] font-extrabold tracking-tight text-on-primary transition-opacity group-hover:opacity-85 md:text-[28px]">
                 habitree
-              </span>
-
-              <span className="flex size-11 items-center justify-center rounded-2xl bg-brand-dark shadow-brand-deep transition-transform duration-300 group-hover:-translate-y-1">
-                <img
-                  src={brandIcon}
-                  alt=""
-                  className="size-[27px] object-contain"
-                />
               </span>
             </Link>
 
