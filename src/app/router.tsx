@@ -1,22 +1,34 @@
 import { createBrowserRouter } from "react-router-dom";
-import LoginPage from "../features/authentication/login/LoginPage";
-import ForgotPasswordPage from "../features/authentication/recovery/ForgotPasswordPage";
-import VerifyOtpPage from "../features/authentication/recovery/VerifyOtpPage";
-import ResetPasswordPage from "../features/authentication/recovery/ResetPasswordPage";
-import RegisterPhonePage from "../features/authentication/register/RegisterPhonePage";
-import RegisterOtpPage from "../features/authentication/register/RegisterOtpPage";
-import RegisterDetailsPage from "../features/authentication/register/RegisterDetailsPage";
-import { RegistrationProvider } from "../features/authentication/register/components/RegistrationProvider";
-import { PasswordRecoveryProvider } from "../features/authentication/recovery/components/PasswordRecoveryProvider";
+
 import LandingPage from "../features/landing/LandingPage";
 import AboutPage from "../features/landing/pages/AboutPage";
 import FAQPage from "../features/landing/pages/FAQPage";
 
+import LoginPage from "../features/authentication/login/LoginPage";
+
+import ForgotPasswordPage from "../features/authentication/recovery/ForgotPasswordPage";
+import VerifyOtpPage from "../features/authentication/recovery/VerifyOtpPage";
+import ResetPasswordPage from "../features/authentication/recovery/ResetPasswordPage";
+
+import RegisterPhonePage from "../features/authentication/register/RegisterPhonePage";
+import RegisterOtpPage from "../features/authentication/register/RegisterOtpPage";
+import RegisterDetailsPage from "../features/authentication/register/RegisterDetailsPage";
+
+import { RegistrationProvider } from "../features/authentication/register/components/RegistrationProvider";
+import { PasswordRecoveryProvider } from "../features/authentication/recovery/components/PasswordRecoveryProvider";
+
+import GardenPage from "../features/garden/GardenPage";
+import { myHabitsRoute } from "../features/habits/routes";
+
 export const router = createBrowserRouter([
+  // Public Landing Pages
   { path: "/", element: <LandingPage /> },
   { path: "/about", element: <AboutPage /> },
   { path: "/faq", element: <FAQPage /> },
+
+  // Authentication
   { path: "/login", element: <LoginPage /> },
+
   {
     element: <RegistrationProvider />,
     children: [
@@ -25,6 +37,8 @@ export const router = createBrowserRouter([
       { path: "/register/details", element: <RegisterDetailsPage /> },
     ],
   },
+
+  // Password Recovery
   {
     element: <PasswordRecoveryProvider />,
     children: [
@@ -33,4 +47,12 @@ export const router = createBrowserRouter([
       { path: "/reset-password", element: <ResetPasswordPage /> },
     ],
   },
+
+  // Main Features
+  {
+    path: "/garden",
+    element: <GardenPage />,
+  },
+
+  myHabitsRoute,
 ]);

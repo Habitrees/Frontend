@@ -8,6 +8,7 @@ import axios, {
 let accessToken: string | null = import.meta.env.DEV
   ? import.meta.env.VITE_DEV_ACCESS_TOKEN || null
   : null;
+
 // Only a server-issued login or refresh result confirms a user session.
 let authenticated: boolean | null = null;
 const sessionListeners = new Set<() => void>();
@@ -18,22 +19,28 @@ export function getAuthenticatedSession(): boolean | null {
 
 export function subscribeToSession(listener: () => void): () => void {
   sessionListeners.add(listener);
-  return () => { sessionListeners.delete(listener); };
+  return () => {
+    sessionListeners.delete(listener);
+  };
 }
 
 function updateAccessToken(token: string | null): void {
   accessToken = token;
   const next = Boolean(token);
+
   if (authenticated === next) return;
+
   authenticated = next;
   sessionListeners.forEach((listener) => listener());
 }
 
 let sessionVersion = 0;
+
 let refreshInFlight: {
   version: number;
   promise: Promise<string>;
 } | null = null;
+
 let sessionChanging = false;
 
 export function getAccessToken(): string | null {
@@ -55,6 +62,7 @@ export async function beginSessionChange(): Promise<void> {
   }
 
   const pending = refreshInFlight?.promise;
+
   clearAccessToken();
   sessionChanging = true;
 
@@ -73,7 +81,9 @@ export const api = axios.create({
   baseURL: import.meta.env.VITE_API_BASE_URL || "/api",
   withCredentials: true,
   timeout: 15000,
-  headers: { "Content-Type": "application/json" },
+  headers: {
+    "Content-Type": "application/json",
+  },
 });
 
 export async function csrfPost<T>(
@@ -88,7 +98,9 @@ export async function csrfPost<T>(
   }
 
   return client.post<T>(url, body, {
-    headers: { "X-CSRFToken": data.csrfToken },
+    headers: {
+      "X-CSRFToken": data.csrfToken,
+    },
   });
 }
 
@@ -125,6 +137,7 @@ export async function refreshAccessToken(): Promise<string> {
       }
 
       updateAccessToken(data.access);
+
       return data.access;
     } catch (error) {
       if (
@@ -143,7 +156,11 @@ export async function refreshAccessToken(): Promise<string> {
     }
   })();
 
-  refreshInFlight = { version, promise };
+  refreshInFlight = {
+    version,
+    promise,
+  };
+
   return promise;
 }
 
@@ -263,6 +280,7 @@ api.interceptors.response.use(undefined, async (error: unknown) => {
 
   return api.request(config);
 });
+
 export class SessionStateError extends Error {
   readonly reason: "invalid-response" | "unavailable";
 

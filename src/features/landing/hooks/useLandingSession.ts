@@ -6,19 +6,39 @@ import {
 } from "../../../shared/api/axios";
 
 export function useLandingSession() {
-  const authenticated = useSyncExternalStore(subscribeToSession, getAuthenticatedSession);
+  const authenticated = useSyncExternalStore(
+    subscribeToSession,
+    getAuthenticatedSession
+  );
+
   const [checked, setChecked] = useState(false);
 
   useEffect(() => {
     if (authenticated !== null) return;
 
     let active = true;
-    void refreshAccessToken().catch(() => {
-      if (active) setChecked(true);
-    });
 
-    return () => { active = false; };
+    void refreshAccessToken()
+      .catch(() => undefined)
+      .finally(() => {
+        if (active) {
+          setChecked(true);
+        }
+      });
+
+    return () => {
+      active = false;
+    };
   }, [authenticated]);
 
-  return authenticated === false || (authenticated === null && checked);
+  const isAuthenticated = authenticated === true;
+  const isLoading = authenticated === null && !checked;
+  const isGuest =
+    authenticated === false || (authenticated === null && checked);
+
+  return {
+    isAuthenticated,
+    isLoading,
+    isGuest,
+  };
 }
