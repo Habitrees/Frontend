@@ -86,7 +86,6 @@
   width: 26px;
   height: 26px;
 }
-.habits-page .tablet-nav,
 .habits-page .bottom-nav {
   display: none;
 }
@@ -348,9 +347,11 @@
   border-radius: 16px;
   background: var(--input-surface);
   box-shadow: 0 3px 10px color-mix(in srgb, var(--brand-dark) 4%, transparent);
+}
+.habits-page :is(.habit-card, .group-card) {
   transition: border-color 0.15s, background-color 0.15s;
 }
-.habits-page .habit-card:hover {
+.habits-page :is(.habit-card, .group-card):hover {
   border-color: var(--habits-search-border);
 }
 .habits-page .habit-card.is-busy {
@@ -359,8 +360,7 @@
 .habits-page .habit-card.is-checked {
   background: color-mix(in srgb, var(--sage) 2%, var(--input-surface));
 }
-.habits-page .habit-card.is-checked:hover,
-.habits-page .habit-card.is-completed:hover {
+.habits-page :is(.habit-card, .group-card):is(.is-checked, .is-completed):hover {
   border-color: var(--sage);
 }
 .habits-page .habit-identity {
@@ -568,6 +568,32 @@
   width: 21px;
   height: 21px;
 }
+.habits-page .habit-card.has-open-menu {
+  z-index: 2;
+}
+.habits-page .habit-menu-panel {
+  position: absolute;
+  inset-inline-end: 0;
+  top: calc(100% + 4px);
+  width: max-content;
+  padding: 4px;
+  border: 1px solid var(--habits-border);
+  border-radius: 12px;
+  background: var(--input-surface);
+  box-shadow: 0 8px 22px var(--habits-menu-shadow);
+}
+.habits-page .habit-menu-panel button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding-inline: 12px;
+  border-radius: 8px;
+  color: var(--feedback-error);
+}
+.habits-page .habit-menu-panel button:hover:not(:disabled) {
+  background: var(--habits-soft);
+}
 
 /* A compact, non-modal celebration centered on the viewport. */
 .habits-page .habit-celebration-layer {
@@ -727,22 +753,6 @@
 }
 
 @media (max-width: 1080px) {
-  .habits-page .tablet-nav {
-    display: flex;
-    justify-content: flex-start;
-    gap: 22px;
-    padding: 12px 24px;
-  }
-  .habits-page .tablet-nav a,
-  .habits-page .tablet-nav span {
-    color: var(--habits-subtle-text);
-    font-size: 13px;
-    text-decoration: none;
-    font-weight: 700;
-  }
-  .habits-page .tablet-nav a.active {
-    color: var(--habits-primary);
-  }
   .habits-page .page-content {
     padding: 20px 24px 34px;
   }
@@ -813,9 +823,6 @@
   .habits-page .topbar {
     height: 64px;
     padding-inline: 16px;
-  }
-  .habits-page .tablet-nav {
-    display: none;
   }
   .habits-page .page-content {
     padding: 16px 16px 28px;
@@ -1064,7 +1071,7 @@
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .habits-page .habit-card,
+  .habits-page :is(.habit-card, .group-card),
   .habits-page .sort-trigger img,
   .habits-page .habit-check,
   .habits-page .habit-progress-track > span,

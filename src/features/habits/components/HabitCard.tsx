@@ -1,4 +1,5 @@
-import { CalendarDays, Check, Flame, Sprout } from "lucide-react";
+import { useRef, useState } from "react";
+import { CalendarDays, Check, Flame, Sprout, Trash2 } from "lucide-react";
 import { motion, useIsPresent } from "motion/react";
 import type { HabitCardData } from "../services/habitsMapper";
 import { decorativeAssets } from "./habitAssets";
@@ -46,6 +47,7 @@ interface HabitCardProps {
   moving: boolean;
   recordDisabled: boolean;
   onToggleComplete: () => void;
+  onRequestDelete: () => void;
 }
 
 /** One-click daily check-in; every visible metric comes from the API. */
@@ -55,8 +57,12 @@ export function HabitCard({
   moving,
   recordDisabled,
   onToggleComplete,
+  onRequestDelete,
 }: HabitCardProps) {
   const isPresent = useIsPresent();
+  const [actionsOpen, setActionsOpen] = useState(false);
+  const actionsRef = useRef<HTMLButtonElement>(null);
+  const actionsId = `habit-actions-${habit.id}`;
   const completedToday = habit.today.done;
   const unit = streakUnits[habit.stats.unit];
   const percent = habit.stats.percent;
@@ -83,7 +89,7 @@ export function HabitCard({
       }}
       className={`habit-card${completedToday ? " is-checked" : ""}${
         habit.status === "completed" ? " is-completed" : ""
-      }${busy ? " is-busy" : ""}${moving ? " is-moving" : ""}`}
+      }${busy ? " is-busy" : ""}${moving ? " is-moving" : ""}${actionsOpen ? " has-open-menu" : ""}`}
       data-testid="habit-card"
       dir="rtl"
       aria-label={habit.title}
@@ -100,7 +106,8 @@ export function HabitCard({
         </span>
         <div className="habit-identity-copy">
           <h3>{habit.title}</h3>
-          <span className="habit-description">{habit.subtitle}</span>
+          {habit.subtitle && <span className="habit-description">{habit.subtitle}</span>}
+          {habit.goalPerOccurrence && <span className="habit-description">هدف هر نوبت: {habit.goalPerOccurrence}</span>}
           <span className="habit-scope">عادت شخصی</span>
           <span className="habit-description">{plantLabel}</span>
         </div>
@@ -175,15 +182,37 @@ export function HabitCard({
           {fa(habit.stats.streak)} {unit}
         </span>
       </div>
-      <div className="habit-actions">
+      <div className="habit-actions"
+        onBlur={(event) => {
+          if (!event.currentTarget.contains(event.relatedTarget)) setActionsOpen(false);
+        }}
+        onKeyDown={(event) => {
+          if (event.key !== "Escape" || !actionsOpen) return;
+          event.preventDefault();
+          setActionsOpen(false);
+          actionsRef.current?.focus();
+        }}>
         <button
+          ref={actionsRef}
           className="habit-menu-trigger"
           type="button"
-          disabled
-          aria-label={`عملیات ${habit.title} فعلاً غیرفعال است`}
+          disabled={!isPresent || recordDisabled || busy}
+          aria-label={`گزینه‌های عادت ${habit.title}`}
+          aria-expanded={actionsOpen}
+          aria-controls={actionsId}
+          onClick={() => setActionsOpen((open) => !open)}
         >
           <img src={decorativeAssets.menu} alt="" className="rotate-90" />
         </button>
+        <div id={actionsId} className="habit-menu-panel" hidden={!actionsOpen}>
+          <button type="button" disabled={!isPresent || recordDisabled || busy} onClick={() => {
+            actionsRef.current?.focus();
+            setActionsOpen(false);
+            onRequestDelete();
+          }}>
+            <Trash2 size={17} aria-hidden="true" /> حذف عادت
+          </button>
+        </div>
       </div>
     </motion.article>
   );

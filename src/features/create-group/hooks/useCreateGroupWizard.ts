@@ -2,11 +2,13 @@ import { useCallback, useMemo, useState } from "react";
 import { createGroup } from "../services/createGroup.service";
 import { parseLocalizedNumber, validateAll, validateStep } from "../utils/createGroupValidation";
 import { localDateKey } from "../utils/jalaliDate";
-import type { CreateGroupRequest, GroupFieldErrors, GroupFormField, GroupFormValues } from "../types/createGroup.types";
+import type { CreateGroupRequest, CreateGroupResponse, GroupFieldErrors, GroupFormField, GroupFormValues } from "../types/createGroup.types";
+
+export type OnGroupCreated = (request: CreateGroupRequest, result: CreateGroupResponse) => void;
 
 export const initialGroupValues: GroupFormValues = {
   groupName: "", privacy: "private", selectedMembers: [], title: "", description: "", polarity: "positive",
-  startDate: localDateKey(new Date()), goalType: "duration", target: "20", unit: "دقیقه", cadence: "daily",
+  startDate: localDateKey(new Date()), goalType: "duration", target: "", unit: "", cadence: "daily",
   weekdays: [0, 1, 2, 3, 4, 5, 6], monthDay: "", streakMode: "flexible", reminderEnabled: false,
   reminderTime: "21:00", plant: "pothos", plantName: "",
 };
@@ -23,7 +25,7 @@ function buildRequest(value: GroupFormValues): CreateGroupRequest {
   };
 }
 
-export function useCreateGroupWizard() {
+export function useCreateGroupWizard(onCreated?: OnGroupCreated) {
   const [values, setValues] = useState<GroupFormValues>(initialGroupValues);
   const [step, setStep] = useState(0);
   const [errors, setErrors] = useState<GroupFieldErrors>({});
@@ -46,10 +48,15 @@ export function useCreateGroupWizard() {
     if (Object.keys(allErrors).length) { setErrors(allErrors); const first = [0, 1, 2, 3, 4].find((index) => Object.keys(validateStep(index, values)).length); if (first !== undefined) setStep(first); return; }
     if (busy) return;
     setBusy(true); setFeedback(null);
-    try { const result = await createGroup(buildRequest(values)); setFeedback({ kind: "success", text: `گروه «${result.name}» با موفقیت ساخته شد.` }); }
+    try {
+      const request = buildRequest(values);
+      const result = await createGroup(request);
+      setFeedback({ kind: "success", text: `گروه «${result.name}» با موفقیت ساخته شد.` });
+      onCreated?.(request, result);
+    }
     catch (reason) { setFeedback({ kind: "error", text: reason instanceof Error ? reason.message : "ساخت گروه ناموفق بود." }); }
     finally { setBusy(false); }
-  }, [busy, values]);
+  }, [busy, onCreated, values]);
   const reset = useCallback(() => { setValues({ ...initialGroupValues, startDate: localDateKey(new Date()) }); setStep(0); setErrors({}); setFeedback(null); }, []);
   const currentErrors = useMemo(() => errors, [errors]);
   return { values, step, errors: currentErrors, busy, feedback, update, next, previous, validate, submit, reset };

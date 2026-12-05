@@ -184,9 +184,34 @@ export function useHabits(
     }
   }
 
+  async function deleteHabit(habitId: string): Promise<boolean> {
+    if (mutationLock.current || actionsDisabled || !current?.result) return false;
+    const version = accessVersion.current;
+    mutationLock.current = true;
+    setWritingId(habitId);
+    try {
+      await repository.deleteHabit(habitId);
+      if (version !== accessVersion.current) return false;
+      setRefreshHabitId(habitId);
+      setAttempt(value => value + 1);
+      return true;
+    } catch (error: unknown) {
+      if (version !== accessVersion.current) return false;
+      const status = axios.isAxiosError(error) ? error.response?.status : undefined;
+      const denied = status === 403 ? null : accessErrorMessage(error);
+      if (denied) denyAccess(denied);
+      else if (status === 403) setMutationError('اجازهٔ حذف این عادت را نداری.');
+      else setMutationError('حذف عادت تأیید نشد. ابتدا فهرست را دوباره دریافت کن.');
+      return false;
+    } finally {
+      mutationLock.current = false;
+      setWritingId(null);
+    }
+  }
+
   return {
     habits: current?.result?.habits ?? [], counts: current?.result?.counts ?? null,
     hasData: !!current?.result, loading, refreshing, error, reload,
-    busyHabitId, actionsDisabled, mutationError, toggleToday,
+    busyHabitId, actionsDisabled, mutationError, toggleToday, deleteHabit,
   };
 }

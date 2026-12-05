@@ -1,0 +1,227 @@
+.group-card {
+  display: grid;
+  gap: 12px;
+  padding: 11px 18px 13px;
+  border: 1px solid var(--habits-border);
+  border-radius: 16px;
+  background: var(--input-surface);
+  box-shadow: 0 4px 15px rgb(70 39 52 / 3%);
+}
+
+.group-card-heading,
+.group-habit,
+.group-streak,
+.group-card-heading p {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.group-card-heading {
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.group-card-tools {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 4px;
+}
+
+.group-actions {
+  position: relative;
+}
+
+.group-actions-trigger {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  color: var(--habits-primary);
+}
+
+.group-actions-trigger:hover,
+.group-actions-trigger[aria-expanded="true"] {
+  background: var(--habits-soft);
+}
+
+.group-actions-panel {
+  position: absolute;
+  z-index: 2;
+  inset-inline-end: 0;
+  top: calc(100% + 4px);
+  width: max-content;
+  padding: 4px;
+  border: 1px solid var(--habits-border);
+  border-radius: 12px;
+  background: var(--input-surface);
+  box-shadow: 0 8px 22px var(--habits-menu-shadow);
+}
+
+.group-actions-panel button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding-inline: 12px;
+  border-radius: 8px;
+  color: var(--feedback-error);
+}
+
+.group-actions-panel button:hover {
+  background: var(--habits-soft);
+}
+
+.group-card h2 {
+  color: var(--brand-dark);
+  font-size: clamp(16px, 1.6vw, 21px);
+  font-weight: 800;
+  overflow-wrap: anywhere;
+}
+
+.group-card p,
+.group-progress span {
+  color: var(--habits-subtle-text);
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+
+.group-card-heading p {
+  margin-top: 3px;
+}
+
+.group-privacy,
+.group-habit-tag,
+.group-streak {
+  padding: 3px 9px;
+  border-radius: 99px;
+  background: var(--habits-soft);
+  color: var(--habits-primary);
+  font-size: 11px;
+  white-space: nowrap;
+}
+
+.group-card-body {
+  --group-section-gap: clamp(24px, 3.1vw, 44px);
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) auto minmax(110px, 1fr) auto;
+  align-items: center;
+  gap: var(--group-section-gap);
+}
+
+.group-habit {
+  gap: 10px;
+  min-width: 0;
+}
+
+.group-habit h3 {
+  color: var(--habits-primary);
+  font-size: 14px;
+  font-weight: 800;
+  overflow-wrap: anywhere;
+}
+
+.group-habit p {
+  margin-top: 4px;
+}
+
+.group-habit-tag {
+  display: inline-block;
+  margin-top: 4px;
+}
+
+.group-plant {
+  display: grid;
+  place-items: center;
+  flex: 0 0 48px;
+  height: 48px;
+  border-radius: 12px;
+  background: var(--habits-soft);
+}
+
+.group-plant svg {
+  width: 36px;
+  height: 36px;
+}
+
+.group-check-area {
+  padding-inline-start: var(--group-section-gap);
+  border-inline-start: 1px solid var(--habits-border);
+}
+
+.habits-page .group-card .habit-check {
+  font-size: 12px;
+}
+
+.group-progress {
+  display: grid;
+  gap: 7px;
+  text-align: left;
+}
+
+.group-progress strong {
+  color: var(--habits-primary);
+  font-size: 13px;
+}
+
+.group-progress progress {
+  appearance: none;
+  width: 100%;
+  height: 7px;
+  overflow: hidden;
+  border: none;
+  border-radius: 99px;
+  background: var(--habits-soft);
+}
+
+.group-progress progress::-webkit-progress-bar {
+  background: var(--habits-soft);
+}
+
+.group-progress progress::-webkit-progress-value {
+  border-radius: 99px;
+  background: var(--habits-primary);
+}
+
+.group-progress progress::-moz-progress-bar {
+  border-radius: 99px;
+  background: var(--habits-primary);
+}
+
+@media (max-width: 760px) {
+  .group-card {
+    gap: 11px;
+    padding: 10px 12px;
+  }
+
+  .group-card-body {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      "habit habit"
+      "check streak"
+      "progress progress";
+    gap: 13px clamp(14px, 4vw, 20px);
+  }
+
+  .group-habit {
+    grid-area: habit;
+  }
+
+  .group-check-area {
+    grid-area: check;
+    padding-inline-start: 0;
+    border: none;
+  }
+
+  .group-streak {
+    grid-area: streak;
+    justify-self: end;
+  }
+
+  .group-progress {
+    grid-area: progress;
+  }
+}

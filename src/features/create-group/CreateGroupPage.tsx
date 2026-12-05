@@ -1,5 +1,4 @@
 import { useEffect, useRef, type FormEvent, type KeyboardEvent } from "react";
-import { useNavigate } from "react-router-dom";
 import { ArrowLeft, Sprout, X } from "lucide-react";
 import { CreateGroupStepper } from "./components/CreateGroupStepper";
 import { GroupInfoStep } from "./components/GroupInfoStep";
@@ -7,14 +6,15 @@ import { HabitInfoStep } from "./components/HabitInfoStep";
 import { GoalPlanStep } from "./components/GoalPlanStep";
 import { RulesReminderStep } from "./components/RulesReminderStep";
 import { PlantSelectionStep } from "./components/PlantSelectionStep";
-import { useCreateGroupWizard } from "./hooks/useCreateGroupWizard";
+import { useCreateGroupWizard, type OnGroupCreated } from "./hooks/useCreateGroupWizard";
 
 export interface CreateGroupModalProps {
   onClose: () => void;
+  onCreated?: OnGroupCreated;
 }
 
-export function CreateGroupModal({ onClose }: CreateGroupModalProps) {
-  const wizard = useCreateGroupWizard();
+export function CreateGroupModal({ onClose, onCreated }: CreateGroupModalProps) {
+  const wizard = useCreateGroupWizard(onCreated);
   const contentRef = useRef<HTMLDivElement>(null);
   const dialogRef = useRef<HTMLElement>(null);
 
@@ -119,9 +119,4 @@ export function CreateGroupModal({ onClose }: CreateGroupModalProps) {
       </form>
     </section>
   </div>;
-}
-
-export function CreateGroupPage() {
-  const navigate = useNavigate();
-  return <CreateGroupModal onClose={() => navigate("/")} />;
 }
