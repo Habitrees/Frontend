@@ -38,7 +38,7 @@ test("desktop navigation keeps its state and marks the current page", async ({
   await page.getByRole("button", { name: "باز کردن منوی اصلی" }).click();
   await menu.getByRole("link", { name: "عادت‌های من" }).click();
   await expect(page).toHaveURL(/\/my-habits$/);
-  await page.getByRole("button", { name: "باز کردن منوی اصلی" }).click();
+  await expect(menu).toBeVisible();
   await expect(menu.locator('a[aria-current="page"]')).toHaveText(
     "عادت‌های من",
   );
@@ -66,6 +66,8 @@ for (const width of [320, 768]) {
     await trigger.click();
     await drawer.getByRole("link", { name: "باغچه من" }).click();
     await expect(page).toHaveURL(/\/garden$/);
+    await expect(drawer).toBeVisible();
+    await drawer.getByRole("button", { name: "بستن منوی اصلی" }).click();
     await expect(drawer).toBeHidden();
     await expect(trigger).toBeVisible();
     expect(
