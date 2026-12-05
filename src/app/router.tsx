@@ -17,6 +17,7 @@ import RegisterDetailsPage from "../features/authentication/register/RegisterDet
 import { RegistrationProvider } from "../features/authentication/register/components/RegistrationProvider";
 import { PasswordRecoveryProvider } from "../features/authentication/recovery/components/PasswordRecoveryProvider";
 
+import { SidebarLayout } from "./layout/SidebarLayout";
 import GardenPage from "../features/garden/GardenPage";
 import GroupDetailsPage, {
   GroupsIndexPage,
@@ -50,12 +51,16 @@ export const router = createBrowserRouter([
       { path: "/reset-password", element: <ResetPasswordPage /> },
     ],
   },
+  // Main Features with Sidebar
+  {
+    element: <SidebarLayout />,
+    children: [
+      { path: "/garden", element: <GardenPage /> },
+      { path: "/groups", element: <GroupsIndexPage /> },
+      { path: "/groups/:groupId", element: <GroupDetailsPage /> },
 
-  // Main Features
-  { path: "/garden", element: <GardenPage /> },
-  { path: "/groups", element: <GroupsIndexPage /> },
-  { path: "/groups/:groupId", element: <GroupDetailsPage /> },
-
-  // My Habits
-  myHabitsRoute,
+      // My Habits
+      myHabitsRoute,
+    ],
+  },
 ]);

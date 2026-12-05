@@ -126,7 +126,7 @@ const backendRegistrationAdapter: RegistrationAdapter = {
       if (typeof data.access !== "string" || !data.access) {
         throw new RegistrationError("پاسخ توکن ثبت‌نام از بک‌اند معتبر نیست.");
       }
-      setAccessToken(data.access);
+      setAccessToken(data.access, user.username);
       return { user };
     } catch (error) { throw toRegistrationError(error, "complete"); }
     finally { endSessionChange(); }
