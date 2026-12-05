@@ -4,6 +4,7 @@
 :root {
   --brand: #8d425c;
   --brand-dark: #6e2948;
+
   /* Sage is the secondary brand accent: growth, gentle hover, and success. */
   --sage: #71977b;
   --sage-dark: #2f6b55;
@@ -11,6 +12,7 @@
   --sage-border: #b5ceba;
   --sage-panel-end: #e1e9dc;
   --accent: var(--sage-dark);
+
   --surface-soft: #e7d3d7;
   --muted: #ad9ca1;
   --background: #fffcf9;
@@ -25,17 +27,47 @@
   --on-primary: #ffffff;
   --feedback-error: #a12d47;
   --reassurance: var(--sage-dark);
+
   --botanical-heading: #6c3e50;
   --botanical-copy: #6b5660;
   --botanical-start: #efe9e5;
   --botanical-end: #dfd2d6;
+
   --registration-botanical-start: #f5ebe7;
   --registration-botanical-mid: #eddedf;
   --registration-botanical-end: #e7d3d7;
   --registration-panel-title: #75354c;
   --registration-panel-copy: #8d6f79;
-  --login-button-shadow: 0 8px 16px rgb(100 57 74 / 13%);
-  --registration-button-shadow: 0 8px 16px rgb(141 66 92 / 13%);
+
+  --login-button-shadow: 0 8px 16px
+    color-mix(in srgb, var(--login-primary) 13%, transparent);
+  --registration-button-shadow: 0 8px 16px
+    color-mix(in srgb, var(--brand) 13%, transparent);
+
+  /* Landing-page surfaces and elevation tokens. */
+  --garden-surface: color-mix(
+    in srgb,
+    var(--reassurance) 6%,
+    var(--background)
+  );
+
+  --brand-shadow-soft: 0 9px 24px
+    color-mix(in srgb, var(--brand-dark) 8%, transparent);
+  --brand-shadow-medium: 0 14px 28px
+    color-mix(in srgb, var(--brand-dark) 13%, transparent);
+  --brand-shadow-card: 0 22px 48px
+    color-mix(in srgb, var(--brand-dark) 13%, transparent);
+  --brand-shadow-deep: 0 8px 24px
+    color-mix(in srgb, var(--brand-dark) 16%, transparent);
+  --brand-shadow-logo: 0 5px 12px
+    color-mix(in srgb, var(--brand-dark) 12%, transparent);
+  --brand-shadow-step: 0 6px 16px
+    color-mix(in srgb, var(--brand-dark) 7%, transparent);
+  --brand-shadow-cta-hover: 0 12px 24px
+    color-mix(in srgb, var(--brand-dark) 20%, transparent);
+  --brand-shadow-ghost-hover: 0 10px 20px
+    color-mix(in srgb, var(--brand-dark) 8%, transparent);
+  --garden-preview-shadow: 0 16px 40px var(--surface-soft);
 
   /* My Habits semantic design tokens. */
   --habits-primary: #84465b;
@@ -59,6 +91,7 @@
   --color-sage-dark: var(--sage-dark);
   --color-sage-soft: var(--sage-soft);
   --color-sage-border: var(--sage-border);
+
   --color-brand: var(--brand);
   --color-brand-dark: var(--brand-dark);
   --color-accent: var(--accent);
@@ -77,12 +110,25 @@
   --color-on-primary: var(--on-primary);
   --color-feedback-error: var(--feedback-error);
   --color-reassurance: var(--reassurance);
+
   --color-botanical-heading: var(--botanical-heading);
   --color-botanical-copy: var(--botanical-copy);
   --color-registration-panel-title: var(--registration-panel-title);
   --color-registration-panel-copy: var(--registration-panel-copy);
+
   --shadow-login-button: var(--login-button-shadow);
   --shadow-registration-button: var(--registration-button-shadow);
+
+  --color-garden-surface: var(--garden-surface);
+  --shadow-brand-soft: var(--brand-shadow-soft);
+  --shadow-brand-medium: var(--brand-shadow-medium);
+  --shadow-brand-card: var(--brand-shadow-card);
+  --shadow-brand-deep: var(--brand-shadow-deep);
+  --shadow-brand-logo: var(--brand-shadow-logo);
+  --shadow-brand-step: var(--brand-shadow-step);
+  --shadow-brand-cta-hover: var(--brand-shadow-cta-hover);
+  --shadow-brand-ghost-hover: var(--brand-shadow-ghost-hover);
+  --shadow-garden-preview: var(--garden-preview-shadow);
 }
 
 @theme {
@@ -104,14 +150,29 @@
 }
 
 @layer base {
-  html { min-width: 320px; }
-  body { min-width: 320px; min-height: 100svh; }
-  #root { min-height: 100svh; }
-  button:not(:disabled), a { cursor: pointer; }
+  html {
+    min-width: 320px;
+  }
+
+  body {
+    min-width: 320px;
+    min-height: 100svh;
+  }
+
+  #root {
+    min-height: 100svh;
+  }
+
+  button:not(:disabled),
+  a {
+    cursor: pointer;
+  }
+
   :where(a, button):focus-visible {
     outline: 2px solid var(--login-primary);
     outline-offset: 4px;
   }
+
   /* Preserve browser autofill while replacing Chrome/Safari's blue fill. */
   .habitree-auth-input:-webkit-autofill,
   .habitree-auth-input:-webkit-autofill:hover,
@@ -121,6 +182,7 @@
     -webkit-text-fill-color: var(--login-text) !important;
     caret-color: var(--login-text);
   }
+
   .habitree-auth-input:autofill {
     box-shadow: 0 0 0 1000px var(--input-surface) inset !important;
     -webkit-text-fill-color: var(--login-text) !important;
@@ -143,7 +205,12 @@
     flex: 0 0 38%;
     height: 100%;
     min-height: 0;
-    background: linear-gradient(145deg, var(--botanical-start) 0%, var(--botanical-end) 56%, var(--sage-panel-end) 100%);
+    background: linear-gradient(
+      145deg,
+      var(--botanical-start) 0%,
+      var(--botanical-end) 56%,
+      var(--sage-panel-end) 100%
+    );
   }
 
   .botanical-copy-block {
@@ -161,10 +228,17 @@
   }
 
   .registration-botanical-panel {
-    background: linear-gradient(120deg, var(--registration-botanical-start) 0%, var(--registration-botanical-mid) 52%, var(--sage-panel-end) 100%);
+    background: linear-gradient(
+      120deg,
+      var(--registration-botanical-start) 0%,
+      var(--registration-botanical-mid) 52%,
+      var(--sage-panel-end) 100%
+    );
   }
 
-  .registration-botanical-panel .botanical-art { opacity: 1; }
+  .registration-botanical-panel .botanical-art {
+    opacity: 1;
+  }
 
   .login-area {
     display: flex;
@@ -174,7 +248,8 @@
     height: 100%;
     flex-direction: column;
     align-items: center;
-    padding: clamp(12px, 2vh, 24px) clamp(16px, 3.3vw, 48px) clamp(12px, 1.6vh, 18px);
+    padding: clamp(12px, 2vh, 24px) clamp(16px, 3.3vw, 48px)
+      clamp(12px, 1.6vh, 18px);
   }
 
   .login-form-slot {
@@ -221,16 +296,23 @@
     padding-left: 12px;
   }
 
-
   .password-requirements .is-met {
     color: var(--reassurance);
     font-weight: 600;
   }
 
   @media (min-width: 1024px) and (max-width: 1279px) {
-    .login-shell { gap: 24px; }
-    .login-area { padding-inline: 24px; }
-    .botanical-panel { flex-basis: 40%; }
+    .login-shell {
+      gap: 24px;
+    }
+
+    .login-area {
+      padding-inline: 24px;
+    }
+
+    .botanical-panel {
+      flex-basis: 40%;
+    }
   }
 
   @media (max-width: 1023px) {
@@ -243,17 +325,26 @@
       padding: clamp(16px, 3vw, 24px);
     }
 
-    .botanical-panel { display: none; }
+    .botanical-panel {
+      display: none;
+    }
 
     .login-area {
       width: 100%;
       height: auto;
-      min-height: calc(100svh - clamp(16px, 3vw, 24px) - clamp(16px, 3vw, 24px));
+      min-height: calc(
+        100svh - clamp(16px, 3vw, 24px) - clamp(16px, 3vw, 24px)
+      );
       padding: clamp(16px, 3vh, 28px) clamp(20px, 6vw, 56px);
     }
 
-    .login-form-slot { padding-block: clamp(24px, 5vh, 40px); }
-    .recovery-form-slot:has(.recovery-simulation-notice) { padding-top: 76px; }
+    .login-form-slot {
+      padding-block: clamp(24px, 5vh, 40px);
+    }
+
+    .recovery-form-slot:has(.recovery-simulation-notice) {
+      padding-top: 76px;
+    }
   }
 
   @media (max-width: 639px) {
@@ -269,25 +360,55 @@
       padding: 20px 16px 16px;
     }
 
-    .login-form-slot { padding-block: clamp(24px, 5vh, 36px); }
-    .recovery-form-slot:has(.recovery-simulation-notice) { padding-top: 76px; }
-    .otp-row { gap: 8px; padding-left: 0; }
+    .login-form-slot {
+      padding-block: clamp(24px, 5vh, 36px);
+    }
+
+    .recovery-form-slot:has(.recovery-simulation-notice) {
+      padding-top: 76px;
+    }
+
+    .otp-row {
+      gap: 8px;
+      padding-left: 0;
+    }
   }
 
   /* Standard desktop/laptop heights (>= 681px) stay inside the viewport. */
   @media (min-width: 1024px) and (max-height: 800px) {
-    .login-area { padding-block: 8px; }
-    .login-form-slot { padding-block: 4px; }
-    .botanical-copy-block { padding-top: clamp(14px, 2.6vh, 22px); }
+    .login-area {
+      padding-block: 8px;
+    }
+
+    .login-form-slot {
+      padding-block: 4px;
+    }
+
+    .botanical-copy-block {
+      padding-top: clamp(14px, 2.6vh, 22px);
+    }
+
     .botanical-art {
       width: min(100%, 34vh);
       max-height: 34vh;
       margin-top: 6px;
     }
-    .register-details-form { gap: clamp(6px, 0.9vh, 9px); }
-    .register-details-fields { gap: clamp(5px, 0.75vh, 8px); }
-    .register-details-form .auth-input-control { height: 44px; }
-    .register-details-form .register-submit-button { height: 46px; }
+
+    .register-details-form {
+      gap: clamp(6px, 0.9vh, 9px);
+    }
+
+    .register-details-fields {
+      gap: clamp(5px, 0.75vh, 8px);
+    }
+
+    .register-details-form .auth-input-control {
+      height: 44px;
+    }
+
+    .register-details-form .register-submit-button {
+      height: 46px;
+    }
   }
 
   /* Very short desktop windows may scroll naturally rather than clipping content. */
@@ -297,12 +418,24 @@
       min-height: 100svh;
       overflow: visible;
     }
-    .botanical-panel { height: auto; min-height: calc(100svh - 2 * var(--auth-page-inset)); }
-    .login-area { height: auto; min-height: calc(100svh - 2 * var(--auth-page-inset)); }
+
+    .botanical-panel {
+      height: auto;
+      min-height: calc(100svh - 2 * var(--auth-page-inset));
+    }
+
+    .login-area {
+      height: auto;
+      min-height: calc(100svh - 2 * var(--auth-page-inset));
+    }
   }
 
   @media (prefers-reduced-motion: reduce) {
-    *, *::before, *::after { scroll-behavior: auto !important; }
+    *,
+    *::before,
+    *::after {
+      scroll-behavior: auto !important;
+    }
   }
 }
 
@@ -310,14 +443,20 @@
 .register-details-form .auth-input-control {
   height: clamp(44px, 6vh, 50px);
 }
+
 .register-details-form .register-submit-button {
   height: clamp(46px, 6vh, 50px);
 }
-@media (min-width: 1024px) and (max-height: 800px) {
-  .register-details-form .auth-input-control { height: 46px; }
-  .register-details-form .register-submit-button { height: 46px; }
-}
 
+@media (min-width: 1024px) and (max-height: 800px) {
+  .register-details-form .auth-input-control {
+    height: 46px;
+  }
+
+  .register-details-form .register-submit-button {
+    height: 46px;
+  }
+}
 
 /* Keep satisfied password rules visibly green above Tailwind component utilities. */
 .password-requirements .is-met {
@@ -328,4 +467,56 @@
 .password-requirements .is-met svg {
   color: var(--reassurance);
   stroke: currentColor;
+}
+
+/* Gentle botanical motion for the landing hero illustration. */
+@keyframes habitree-flower-sway {
+  0%,
+  100% {
+    transform: rotate(-1.5deg) translateY(0);
+  }
+
+  50% {
+    transform: rotate(1.8deg) translateY(-5px);
+  }
+}
+
+@keyframes habitree-flower-drift {
+  0%,
+  100% {
+    transform: rotate(1deg) translateY(0);
+  }
+
+  50% {
+    transform: rotate(-2deg) translateY(-4px);
+  }
+}
+
+.hero-plant-main {
+  transform-origin: 50% 88%;
+  animation: habitree-flower-sway 4.8s ease-in-out infinite;
+  filter: drop-shadow(0 16px 24px var(--surface-soft));
+}
+
+.hero-plant-side {
+  bottom: 5%;
+  transform-origin: 50% 88%;
+  filter: drop-shadow(0 12px 18px var(--surface-soft));
+}
+
+.hero-plant-purple {
+  left: 0;
+  animation: habitree-flower-drift 5.4s ease-in-out infinite;
+}
+
+.hero-plant-blue {
+  right: 0;
+  animation: habitree-flower-sway 5.8s ease-in-out -1.2s infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-plant-main,
+  .hero-plant-side {
+    animation: none !important;
+  }
 }

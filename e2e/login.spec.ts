@@ -13,7 +13,10 @@ test.beforeEach(async ({ page }) => {
   // Keep that follow-up request inside the test instead of reaching Vite's
   // local backend proxy.
   await page.route("**/api/challenges/**", (route) =>
-    route.fulfill({ status: 200, json: { counts: { all: 0, today: 0, completed: 0 }, results: [] } })
+    route.fulfill({
+      status: 200,
+      json: { counts: { all: 0, today: 0, completed: 0 }, results: [] },
+    })
   );
 });
 
@@ -206,7 +209,11 @@ test("password visibility, remember preference, and registration notice are acce
 test("login links return to the preserved home route", async ({ page }) => {
   await page.goto("/login");
   await page.getByRole("link", { name: "بازگشت به سایت" }).click();
-  await expect(page.getByRole("heading", { name: /باغچه من/ })).toBeVisible();
+  await expect(
+    page.getByRole("heading", {
+      name: "هر عادت خوب، با یک بذر کوچک شروع می‌شه.",
+    })
+  ).toBeVisible();
 });
 
 for (const viewport of [
