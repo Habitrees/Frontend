@@ -1,5 +1,6 @@
 import { createBrowserRouter } from "react-router-dom";
 import App from "../App";
+import GroupDetailsPage, { GroupsIndexPage } from "../features/groups/GroupDetailsPage";
 import GardenPage from "../features/garden/GardenPage";
 
 import LoginPage from "../features/authentication/login/LoginPage";
@@ -47,6 +48,9 @@ export const router = createBrowserRouter([
       { path: "/reset-password", element: <ResetPasswordPage /> },
     ],
   },
+
+  { path: "/groups", element: <GroupsIndexPage /> },
+  { path: "/groups/:groupId", element: <GroupDetailsPage /> },
 
   // My Habits
   myHabitsRoute,

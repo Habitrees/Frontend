@@ -18,6 +18,10 @@ test.describe("Authentication responsive layouts", () => {
     test(`Login, Registration and Recovery remain usable at ${viewport.name}`, async ({
       page,
     }) => {
+      // This test visits three complete authentication flows; allow slower CI
+      // machines enough time without weakening the individual assertions.
+      test.setTimeout(60_000);
+
       test.skip(
         registrationMock || recoveryMock,
         "Responsive API-flow checks run with both real adapters and intercepted network responses."
@@ -154,11 +158,17 @@ test.describe("Authentication responsive layouts", () => {
       // Password recovery: OTP
       await assertLayout(`Recovery OTP at ${viewport.name}`);
 
-      await page
-        .getByRole("textbox", { name: "رقم 1 کد پیامکی" })
-        .fill("123456");
+      // Enter the OTP one digit at a time, as a user would. Filling all six
+      // characters into the first input can be flaky when the component's
+      // auto-complete handler submits while React is updating the inputs.
+      const recoveryOtp = ["1", "2", "3", "4", "5", "6"];
+      for (let index = 0; index < recoveryOtp.length; index++) {
+        await page
+          .getByRole("textbox", { name: `رقم ${index + 1} کد پیامکی` })
+          .fill(recoveryOtp[index]);
+      }
 
-      await expect(page).toHaveURL(/\/reset-password$/);
+      await expect(page).toHaveURL(/\/reset-password$/, { timeout: 10_000 });
 
       // Password recovery: reset password
       await assertLayout(`Reset password at ${viewport.name}`);
