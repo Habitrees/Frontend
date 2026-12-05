@@ -28,8 +28,20 @@
   --registration-botanical-end: #e7d3d7;
   --registration-panel-title: #75354c;
   --registration-panel-copy: #8d6f79;
-  --login-button-shadow: 0 8px 16px rgb(100 57 74 / 13%);
-  --registration-button-shadow: 0 8px 16px rgb(141 66 92 / 13%);
+  --login-button-shadow: 0 8px 16px color-mix(in srgb, var(--login-primary) 13%, transparent);
+  --registration-button-shadow: 0 8px 16px color-mix(in srgb, var(--brand) 13%, transparent);
+
+  /* Landing-page surfaces and elevation tokens: all derived from brand colors. */
+  --garden-surface: color-mix(in srgb, var(--reassurance) 6%, var(--background));
+  --brand-shadow-soft: 0 9px 24px color-mix(in srgb, var(--brand-dark) 8%, transparent);
+  --brand-shadow-medium: 0 14px 28px color-mix(in srgb, var(--brand-dark) 13%, transparent);
+  --brand-shadow-card: 0 22px 48px color-mix(in srgb, var(--brand-dark) 13%, transparent);
+  --brand-shadow-deep: 0 8px 24px color-mix(in srgb, var(--brand-dark) 16%, transparent);
+  --brand-shadow-logo: 0 5px 12px color-mix(in srgb, var(--brand-dark) 12%, transparent);
+  --brand-shadow-step: 0 6px 16px color-mix(in srgb, var(--brand-dark) 7%, transparent);
+  --brand-shadow-cta-hover: 0 12px 24px color-mix(in srgb, var(--brand-dark) 20%, transparent);
+  --brand-shadow-ghost-hover: 0 10px 20px color-mix(in srgb, var(--brand-dark) 8%, transparent);
+  --garden-preview-shadow: 0 16px 40px var(--surface-soft);
 
   --auth-page-inset: clamp(12px, 1.75vw, 24px);
   --auth-layout-gap: clamp(18px, 3vw, 48px);
@@ -59,6 +71,16 @@
   --color-registration-panel-copy: var(--registration-panel-copy);
   --shadow-login-button: var(--login-button-shadow);
   --shadow-registration-button: var(--registration-button-shadow);
+  --color-garden-surface: var(--garden-surface);
+  --shadow-brand-soft: var(--brand-shadow-soft);
+  --shadow-brand-medium: var(--brand-shadow-medium);
+  --shadow-brand-card: var(--brand-shadow-card);
+  --shadow-brand-deep: var(--brand-shadow-deep);
+  --shadow-brand-logo: var(--brand-shadow-logo);
+  --shadow-brand-step: var(--brand-shadow-step);
+  --shadow-brand-cta-hover: var(--brand-shadow-cta-hover);
+  --shadow-brand-ghost-hover: var(--brand-shadow-ghost-hover);
+  --shadow-garden-preview: var(--garden-preview-shadow);
 }
 
 @theme {
@@ -290,4 +312,39 @@
 .password-requirements .is-met svg {
   color: var(--reassurance);
   stroke: currentColor;
+}
+
+
+/* Gentle botanical motion for the landing hero illustration. */
+@keyframes habitree-flower-sway {
+  0%, 100% { transform: rotate(-1.5deg) translateY(0); }
+  50% { transform: rotate(1.8deg) translateY(-5px); }
+}
+@keyframes habitree-flower-drift {
+  0%, 100% { transform: rotate(1deg) translateY(0); }
+  50% { transform: rotate(-2deg) translateY(-4px); }
+}
+.hero-plant-main {
+  transform-origin: 50% 88%;
+  animation: habitree-flower-sway 4.8s ease-in-out infinite;
+  filter: drop-shadow(0 16px 24px var(--surface-soft));
+}
+.hero-plant-side {
+  bottom: 5%;
+  transform-origin: 50% 88%;
+  filter: drop-shadow(0 12px 18px var(--surface-soft));
+}
+.hero-plant-purple {
+  left: 0;
+  animation: habitree-flower-drift 5.4s ease-in-out infinite;
+}
+.hero-plant-blue {
+  right: 0;
+  animation: habitree-flower-sway 5.8s ease-in-out -1.2s infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .hero-plant-main,
+  .hero-plant-side {
+    animation: none !important;
+  }
 }

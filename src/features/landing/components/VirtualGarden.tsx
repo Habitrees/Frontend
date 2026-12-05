@@ -78,12 +78,12 @@ const todayHabits = [
 
 function StatCard({ value, label }: StatCardProps) {
   return (
-    <div className="flex min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-2xl bg-[var(--background)] px-2 py-3 md:py-4">
-      <span className="whitespace-nowrap text-[19px] font-extrabold text-[var(--brand-dark)] md:text-[25px]">
+    <div className="flex min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-2xl bg-background px-2 py-3 md:py-4">
+      <span className="whitespace-nowrap text-[19px] font-extrabold text-brand-dark md:text-[25px]">
         {value}
       </span>
 
-      <span className="text-center text-[10px] leading-6 text-[var(--muted)] md:text-[12px]">
+      <span className="text-center text-[10px] leading-6 text-muted md:text-[12px]">
         {label}
       </span>
     </div>
@@ -105,12 +105,12 @@ function DashboardSidebar() {
   return (
     <aside
       dir="rtl"
-      className="hidden w-[112px] shrink-0 flex-col gap-4 border-l border-[var(--surface-soft)] pl-3 lg:flex xl:w-[120px]"
+      className="hidden w-[112px] shrink-0 flex-col gap-4 border-l border-surface-soft pl-3 lg:flex xl:w-[120px]"
     >
       {/* منوی کناری */}
 
       <div className="flex flex-col gap-2">
-        <p className="mb-1 px-2 text-[10px] text-[var(--muted)]">
+        <p className="mb-1 px-2 text-[10px] text-muted">
           فضای شخصی من
         </p>
 
@@ -120,8 +120,8 @@ function DashboardSidebar() {
             href="#garden"
             className={`flex min-h-[38px] items-center gap-2 rounded-xl px-2 text-[11px] transition-colors ${
               item.active
-                ? "bg-[var(--surface-soft)] font-bold text-[var(--brand-dark)]"
-                : "text-[var(--muted)] hover:bg-[var(--surface-soft)]"
+                ? "bg-surface-soft font-bold text-brand-dark"
+                : "text-muted hover:bg-surface-soft"
             }`}
           >
             <span className="flex size-4 shrink-0 items-center justify-center">
@@ -135,16 +135,16 @@ function DashboardSidebar() {
 
       {/* پیام انگیزشی */}
 
-      <div className="mt-2 rounded-xl bg-[#f7f0eb] p-3">
-        <div className="mb-2 text-[15px] text-[var(--brand)]">
+      <div className="mt-2 rounded-xl bg-[var(--botanical-start)] p-3">
+        <div className="mb-2 text-[15px] text-brand">
           ♡
         </div>
 
-        <p className="text-[10px] font-bold leading-6 text-[var(--brand-dark)]">
+        <p className="text-[10px] font-bold leading-6 text-brand-dark">
           روزهای سخت هم بخشی از مسیرند.
         </p>
 
-        <p className="text-[10px] leading-5 text-[var(--muted)]">
+        <p className="text-[10px] leading-5 text-muted">
           استمرار، مهربانانه ادامه می‌دهد.
         </p>
       </div>
@@ -158,9 +158,9 @@ function DashboardSidebar() {
 
 function GardenPlants() {
   return (
-    <div className="flex w-full flex-col gap-3 rounded-2xl bg-[#edf3ef] p-3 md:p-4">
+    <div className="flex w-full flex-col gap-3 rounded-2xl bg-garden-surface p-3 md:p-4">
 
-      <h3 className="text-right text-[13px] font-bold leading-7 text-[var(--brand-dark)]">
+      <h3 className="text-right text-[13px] font-bold leading-7 text-brand-dark">
         باغچه کوچک سارا
       </h3>
 
@@ -176,14 +176,14 @@ function GardenPlants() {
               className="size-[72px] object-contain md:size-[82px]"
             />
 
-            <span className="text-center text-[10px] leading-5 text-[var(--brand-dark)]">
+            <span className="text-center text-[10px] leading-5 text-brand-dark">
               {plant.title}
             </span>
           </div>
         ))}
       </div>
 
-      <p className="text-center text-[10px] leading-6 text-[var(--muted)]">
+      <p className="text-center text-[10px] leading-6 text-muted">
         هر کدام، نشانه یک قدم از تو.
       </p>
     </div>
@@ -196,9 +196,9 @@ function GardenPlants() {
 
 function WeeklyRhythm() {
   return (
-    <div className="flex w-full flex-col gap-3 rounded-2xl border border-[var(--surface-soft)] bg-white p-3 md:p-4">
+    <div className="flex w-full flex-col gap-3 rounded-2xl border border-surface-soft bg-on-primary p-3 md:p-4">
 
-      <h3 className="text-right text-[13px] font-bold text-[var(--brand-dark)]">
+      <h3 className="text-right text-[13px] font-bold text-brand-dark">
         ریتم این هفته
       </h3>
 
@@ -208,29 +208,29 @@ function WeeklyRhythm() {
             key={`${item.day}-${index}`}
             className="flex min-w-0 flex-1 flex-col items-center gap-2"
           >
-            <span className="text-[9px] text-[var(--muted)]">
+            <span className="text-[9px] text-muted">
               {item.count}
             </span>
 
             <div
               className={`w-full max-w-[25px] rounded-[5px] ${
                 index === 0
-                  ? "bg-[var(--brand)]"
-                  : "bg-[var(--surface-soft)]"
+                  ? "bg-brand"
+                  : "bg-surface-soft"
               }`}
               style={{
                 height: `${item.count * 13}px`,
               }}
             />
 
-            <span className="text-[9px] text-[var(--muted)]">
+            <span className="text-[9px] text-muted">
               {item.day}
             </span>
           </div>
         ))}
       </div>
 
-      <p className="text-right text-[10px] leading-6 text-[var(--muted)]">
+      <p className="text-right text-[10px] leading-6 text-muted">
         ۱۸ از ۲۸ ثبت هفتگی · ۶۴٪ پیشرفت
       </p>
     </div>
@@ -243,24 +243,24 @@ function WeeklyRhythm() {
 
 function TodayHabits() {
   return (
-    <div className="flex w-full min-w-0 flex-col gap-3 rounded-2xl border border-[var(--surface-soft)] bg-white p-3 md:p-4">
+    <div className="flex w-full min-w-0 flex-col gap-3 rounded-2xl border border-surface-soft bg-on-primary p-3 md:p-4">
 
       {/* عنوان و تعداد عادت‌ها */}
 
       <div className="flex items-center justify-between gap-2">
-        <span className="text-[10px] text-[var(--brand)]">
+        <span className="text-[10px] text-brand">
           ۲ از ۴ انجام شده
         </span>
 
-        <h3 className="text-[13px] font-bold text-[var(--brand-dark)]">
+        <h3 className="text-[13px] font-bold text-brand-dark">
           عادت‌های امروز
         </h3>
       </div>
 
       {/* نوار پیشرفت */}
 
-      <div className="h-[5px] w-full overflow-hidden rounded-full bg-[var(--surface-soft)]">
-        <div className="h-full w-1/2 rounded-full bg-[var(--brand)]" />
+      <div className="h-[5px] w-full overflow-hidden rounded-full bg-surface-soft">
+        <div className="h-full w-1/2 rounded-full bg-brand" />
       </div>
 
       {/* لیست عادت‌ها */}
@@ -269,7 +269,7 @@ function TodayHabits() {
         {todayHabits.map((habit) => (
           <div
             key={habit.title}
-            className="flex items-center gap-2 border-b border-[var(--surface-soft)] py-3 last:border-b-0 md:py-3.5"
+            className="flex items-center gap-2 border-b border-surface-soft py-3 last:border-b-0 md:py-3.5"
           >
 
             {/* وضعیت انجام عادت */}
@@ -277,8 +277,8 @@ function TodayHabits() {
             <div
               className={`flex size-9 shrink-0 items-center justify-center rounded-[10px] ${
                 habit.completed
-                  ? "bg-[var(--brand)] text-white"
-                  : "bg-[var(--surface-soft)] text-[var(--brand-dark)]"
+                  ? "bg-brand text-on-primary"
+                  : "bg-surface-soft text-brand-dark"
               }`}
               aria-label={habit.completed ? "انجام شده" : "انجام نشده"}
             >
@@ -305,15 +305,15 @@ function TodayHabits() {
             {/* عنوان و توضیحات */}
 
             <div className="flex min-w-0 flex-1 flex-col gap-1">
-              <span className="text-right text-[12px] font-bold text-[var(--brand-dark)]">
+              <span className="text-right text-[12px] font-bold text-brand-dark">
                 {habit.title}
               </span>
 
-              <span className="text-right text-[10px] leading-5 text-[var(--muted)]">
+              <span className="text-right text-[10px] leading-5 text-muted">
                 {habit.description}
               </span>
 
-              <span className="text-right text-[9px] leading-5 text-[var(--muted)]">
+              <span className="text-right text-[9px] leading-5 text-muted">
                 امروز به عادتت رسیدگی کردی
               </span>
             </div>
@@ -321,11 +321,11 @@ function TodayHabits() {
             {/* استمرار */}
 
             <div className="flex shrink-0 flex-col items-center gap-1">
-              <span className="text-[11px] font-bold text-[var(--brand)]">
+              <span className="text-[11px] font-bold text-brand">
                 {habit.streak}
               </span>
 
-              <span className="text-[9px] text-[var(--muted)]">
+              <span className="text-[9px] text-muted">
                 استمرار
               </span>
             </div>
@@ -337,7 +337,7 @@ function TodayHabits() {
 
       <button
         type="button"
-        className="flex min-h-[36px] w-full items-center justify-center gap-2 rounded-xl bg-[#faf4f6] text-[11px] font-medium text-[var(--brand)] transition-colors hover:bg-[var(--surface-soft)]"
+        className="flex min-h-[36px] w-full items-center justify-center gap-2 rounded-xl bg-[var(--registration-botanical-start)] text-[11px] font-medium text-brand transition-colors hover:bg-surface-soft"
       >
         <span className="text-base">+</span>
         ساخت عادت تازه
@@ -362,34 +362,34 @@ export default function VirtualGarden() {
         {/* عنوان اصلی بخش */}
 
         <div className="flex w-full flex-col items-center gap-2 text-center">
-          <p className="text-[13px] font-bold leading-[1.9] text-[var(--brand)]">
+          <p className="text-[13px] font-bold leading-[1.9] text-brand">
             یک نگاه به Habitree
           </p>
 
-          <h2 className="text-[28px] font-extrabold leading-[1.6] text-[var(--brand-dark)] md:text-[32px] lg:text-[36px]">
+          <h2 className="text-[28px] font-extrabold leading-[1.6] text-brand-dark md:text-[32px] lg:text-[36px]">
             جایی برای دیدن رشدت
           </h2>
 
-          <p className="max-w-[640px] text-[14px] leading-[1.9] text-[var(--muted)] md:text-[16px]">
+          <p className="max-w-[640px] text-[14px] leading-[1.9] text-muted md:text-[16px]">
             عادت‌ها، استمرار و باغچه‌ات؛ همه در یک فضای آرام و روشن، کنار هم.
           </p>
         </div>
 
         {/* پیش‌نمایش داشبورد */}
 
-        <div className="w-full overflow-hidden rounded-[24px] border border-[var(--surface-soft)] bg-white shadow-[0px_16px_40px_0px_var(--surface-soft)] md:rounded-[28px]">
+        <div className="w-full overflow-hidden rounded-[24px] border border-surface-soft bg-on-primary shadow-garden-preview md:rounded-[28px]">
 
           {/* سربرگ داشبورد */}
 
           <div
             dir="ltr"
-            className="flex w-full flex-wrap items-center justify-between gap-3 border-b border-[var(--surface-soft)] p-4 md:p-5"
+            className="flex w-full flex-wrap items-center justify-between gap-3 border-b border-surface-soft p-4 md:p-5"
           >
             {/* سمت چپ */}
 
             <span
               dir="rtl"
-              className="rounded-full bg-[var(--surface-soft)] px-3 py-2 text-[11px] font-medium text-[var(--brand-dark)]"
+              className="rounded-full bg-surface-soft px-3 py-2 text-[11px] font-medium text-brand-dark"
             >
               پیش‌نمایش مفهومی
             </span>
@@ -400,7 +400,7 @@ export default function VirtualGarden() {
               dir="rtl"
               className="flex items-center gap-2"
             >
-              <span className="text-[14px] font-extrabold text-[var(--brand)]">
+              <span className="text-[14px] font-extrabold text-brand">
                 باغچه سارا
               </span>
 
@@ -427,11 +427,11 @@ export default function VirtualGarden() {
               {/* خوش‌آمدگویی */}
 
               <div className="flex flex-col gap-1">
-                <h3 className="text-right text-[20px] font-extrabold leading-[1.9] text-[var(--brand-dark)] md:text-[25px]">
+                <h3 className="text-right text-[20px] font-extrabold leading-[1.9] text-brand-dark md:text-[25px]">
                   سلام سارا، وقت رشد کردنه!
                 </h3>
 
-                <p className="text-right text-[11px] leading-[1.9] text-[var(--muted)] md:text-[12px]">
+                <p className="text-right text-[11px] leading-[1.9] text-muted md:text-[12px]">
                   جمعه، ۱۸ آبان · امروز هم یک قدم برای خودت
                 </p>
               </div>
@@ -483,7 +483,7 @@ export default function VirtualGarden() {
 
         {/* توضیحات پایین داشبورد */}
 
-        <p className="text-center text-[11px] leading-[1.9] text-[var(--muted)]">
+        <p className="text-center text-[11px] leading-[1.9] text-muted">
           این تصویر یک پیش‌نمایش مفهومی از محیط Habitree است.
         </p>
       </div>

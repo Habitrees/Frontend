@@ -9,9 +9,13 @@ import RegisterDetailsPage from "../features/authentication/register/RegisterDet
 import { RegistrationProvider } from "../features/authentication/register/components/RegistrationProvider";
 import { PasswordRecoveryProvider } from "../features/authentication/recovery/components/PasswordRecoveryProvider";
 import LandingPage from "../features/landing/LandingPage";
+import AboutPage from "../features/landing/pages/AboutPage";
+import FAQPage from "../features/landing/pages/FAQPage";
 
 export const router = createBrowserRouter([
   { path: "/", element: <LandingPage /> },
+  { path: "/about", element: <AboutPage /> },
+  { path: "/faq", element: <FAQPage /> },
   { path: "/login", element: <LoginPage /> },
   {
     element: <RegistrationProvider />,
