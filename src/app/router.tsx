@@ -1,6 +1,8 @@
 import { createBrowserRouter } from "react-router-dom";
-import App from "../App";
-import GardenPage from "../features/garden/GardenPage";
+
+import LandingPage from "../features/landing/LandingPage";
+import AboutPage from "../features/landing/pages/AboutPage";
+import FAQPage from "../features/landing/pages/FAQPage";
 
 import LoginPage from "../features/authentication/login/LoginPage";
 
@@ -15,16 +17,18 @@ import RegisterDetailsPage from "../features/authentication/register/RegisterDet
 import { RegistrationProvider } from "../features/authentication/register/components/RegistrationProvider";
 import { PasswordRecoveryProvider } from "../features/authentication/recovery/components/PasswordRecoveryProvider";
 
+import GardenPage from "../features/garden/GardenPage";
 import { myHabitsRoute } from "../features/habits/routes";
 
 export const router = createBrowserRouter([
-  // Home
-  { path: "/", element: <App /> },
+  // Public Landing Pages
+  { path: "/", element: <LandingPage /> },
+  { path: "/about", element: <AboutPage /> },
+  { path: "/faq", element: <FAQPage /> },
 
-  // Login
+  // Authentication
   { path: "/login", element: <LoginPage /> },
 
-  // Registration
   {
     element: <RegistrationProvider />,
     children: [
@@ -33,12 +37,8 @@ export const router = createBrowserRouter([
       { path: "/register/details", element: <RegisterDetailsPage /> },
     ],
   },
-  {
-    path: "/garden",
-    element: <GardenPage />,
-  },
 
-  // Password recovery
+  // Password Recovery
   {
     element: <PasswordRecoveryProvider />,
     children: [
@@ -48,6 +48,11 @@ export const router = createBrowserRouter([
     ],
   },
 
-  // My Habits
+  // Main Features
+  {
+    path: "/garden",
+    element: <GardenPage />,
+  },
+
   myHabitsRoute,
 ]);
