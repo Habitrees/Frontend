@@ -86,6 +86,9 @@
   width: 26px;
   height: 26px;
 }
+.habits-page .bottom-nav {
+  display: none;
+}
 /* Keep a reading-width workspace even on very wide monitors. */
 .habits-page .page-content {
   display: flex;
@@ -344,6 +347,8 @@
   border-radius: 16px;
   background: var(--input-surface);
   box-shadow: 0 3px 10px color-mix(in srgb, var(--brand-dark) 4%, transparent);
+}
+.habits-page :is(.habit-card, .group-card) {
   transition: border-color 0.15s, background-color 0.15s;
 }
 :is(.habits-page, .group-habit-card) .habit-card:hover {
@@ -482,6 +487,32 @@
   display: block;
   width: 21px;
   height: 21px;
+}
+.habits-page .habit-card.has-open-menu {
+  z-index: 2;
+}
+.habits-page .habit-menu-panel {
+  position: absolute;
+  inset-inline-end: 0;
+  top: calc(100% + 4px);
+  width: max-content;
+  padding: 4px;
+  border: 1px solid var(--habits-border);
+  border-radius: 12px;
+  background: var(--input-surface);
+  box-shadow: 0 8px 22px var(--habits-menu-shadow);
+}
+.habits-page .habit-menu-panel button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding-inline: 12px;
+  border-radius: 8px;
+  color: var(--feedback-error);
+}
+.habits-page .habit-menu-panel button:hover:not(:disabled) {
+  background: var(--habits-soft);
 }
 
 /* A compact, non-modal celebration centered on the viewport. */

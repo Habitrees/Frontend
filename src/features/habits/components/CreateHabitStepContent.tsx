@@ -737,6 +737,7 @@ function GoalStep({
               inputMode="decimal"
               error={fieldErrors.target}
               placeholder="مثلاً ۲۰"
+              hint="مقداری که باید در هر نوبت انجام بدی."
             />
             <Input
               id="create-habit-unit"
@@ -822,6 +823,16 @@ function GoalStep({
             </FieldError>
           )}
         </div>
+        <Input
+          id="create-habit-duration-days"
+          label="مدت دوره (روز)"
+          value={values.durationDays}
+          onChange={(event) => onFieldChange("durationDays", event.target.value)}
+          inputMode="numeric"
+          placeholder="پیش‌فرض: ۴۰ روز"
+          hint="تعداد نوبت‌ها از مدت دوره و برنامهٔ تکرار حساب می‌شه."
+          error={fieldErrors.durationDays}
+        />
       </div>
     </>
   );
@@ -964,6 +975,7 @@ function PlantStep({
           <p>{values.description.trim() || `${measurement} · ${cadence}`}</p>
           <p>
             {measurement} · {cadence} · شروع: {persianDate(values.startDate)}
+            {values.durationDays.trim() && ` · مدت دوره: ${parseLocalizedNumber(values.durationDays).toLocaleString("fa-IR")} روز`}
           </p>
           <p>
             زنجیره {streak} ·{" "}

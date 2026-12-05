@@ -34,7 +34,7 @@ const destinations = [
     path: "/my-habits",
   },
   { label: "باغچه من", Icon: Sprout, tone: "garden", path: "/garden" },
-  { label: "گروه‌ها", Icon: UsersRound, tone: "groups" },
+  { label: "گروه‌ها", Icon: UsersRound, tone: "groups", path: "/groups" },
   { label: "گزارش‌ها", Icon: ChartNoAxesCombined, tone: "reports" },
   { label: "تنظیمات", Icon: Settings, tone: "settings" },
 ];

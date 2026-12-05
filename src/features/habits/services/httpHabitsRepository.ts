@@ -32,5 +32,11 @@ export class HttpHabitsRepository implements HabitsListRepository {
     const response = this.client === api ? await withHabitSession(request) : await request();
     return mapChallenge(challengeSchema.parse(response.data));
   }
+
+  async deleteHabit(habitId: string): Promise<void> {
+    const request = () => this.client.delete(`/challenges/${encodeURIComponent(habitId)}/`);
+    if (this.client === api) await withHabitSession(request);
+    else await request();
+  }
 }
 export const httpHabitsRepository = new HttpHabitsRepository();

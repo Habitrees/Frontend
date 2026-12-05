@@ -2,10 +2,7 @@ import { useState } from "react";
 
 import { Button } from "../../shared/components/Button";
 
-import {
-  GardenHeader,
-  GardenIcon,
-} from "./components/GardenLayout";
+import { GardenHeader, GardenIcon } from "./components/GardenLayout";
 
 import { GardenScene } from "./components/GardenScene";
 import { GardenHabitPicker } from "./components/GardenHabitPicker";
@@ -94,10 +91,7 @@ export default function GardenPage() {
 
           {/* Garden Error */}
           {garden.error && (
-            <p
-              className="rounded-lg bg-red-50 p-3 text-[#a43d50]"
-              role="alert"
-            >
+            <p className="rounded-lg bg-red-50 p-3 text-[#a43d50]" role="alert">
               {garden.error}
             </p>
           )}
@@ -112,9 +106,7 @@ export default function GardenPage() {
           {/* Garden Message */}
           <section className="flex items-center gap-3 rounded-[20px] border border-[#e9dfdf] bg-[#edf2ee] p-5 shadow-[0_4px_18px_rgba(110,41,72,0.03)] max-[700px]:items-start max-[700px]:p-4">
             <div className="flex-1">
-              <h2 className={headingClass}>
-                باغچه‌ات هر روز زنده‌تر می‌شود
-              </h2>
+              <h2 className={headingClass}>باغچه‌ات هر روز زنده‌تر می‌شود</h2>
 
               <p className="text-[14px] leading-[1.9] text-[#75616a] max-[700px]:text-[12px]">
                 {garden.chosenHabits.length === 0
@@ -133,9 +125,7 @@ export default function GardenPage() {
 
           {/* My Plants */}
           <section className="flex flex-col gap-5">
-            <h2 className={headingClass}>
-              گیاه‌های من
-            </h2>
+            <h2 className={headingClass}>گیاه‌های من</h2>
 
             {/* Garden Filters */}
             <div
