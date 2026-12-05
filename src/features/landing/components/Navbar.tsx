@@ -9,7 +9,7 @@ type NavigationItem = {
 
 const navigationItems: NavigationItem[] = [
   { label: "امکانات", href: "#features" },
-  { label: "چطور کار می‌کند؟", href: "#how-it-works" },
+  { label: "نحوه کار", href: "#how-it-works" },
   { label: "باغچه من", href: "#garden" },
   { label: "درباره ما", href: "#about" },
 ];

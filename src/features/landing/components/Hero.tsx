@@ -282,7 +282,7 @@ function GardenIllustration() {
 
         <div className="flex flex-col gap-1">
           <span className="whitespace-nowrap text-[12px] font-bold text-[var(--brand-dark)]">
-            ۷ روز استمرار
+            هفت روز استمرار
           </span>
 
           <span className="whitespace-nowrap text-[11px] text-[var(--muted)]">

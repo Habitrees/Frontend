@@ -10,14 +10,8 @@ type FooterLink = {
 
 const discoveryLinks: FooterLink[] = [
   { label: "امکانات", href: "#features" },
-  { label: "چطور کار می‌کند؟", href: "#how-it-works" },
+  { label: "نحوه کار", href: "#how-it-works" },
   { label: "درباره ما", href: "#about" },
-];
-
-const supportLinks: FooterLink[] = [
-  { label: "ارتباط با ما", href: "#about" },
-  { label: "حریم خصوصی", href: "#privacy" },
-  { label: "شرایط استفاده", href: "#terms" },
 ];
 
 function FooterLinkGroup({
@@ -33,24 +27,28 @@ function FooterLinkGroup({
         {title}
       </h3>
 
-      {links.map((link: FooterLink) => (
-        <a
-          key={link.label}
-          href={link.href}
-          className="flex min-h-11 w-full items-center text-[14px] leading-[1.9] text-[var(--muted)] transition-colors hover:text-[var(--brand)]"
-        >
-          {link.label}
-        </a>
-      ))}
+<div className="flex flex-col items-start gap-1 sm:flex-row sm:flex-wrap sm:gap-x-8 sm:gap-y-2">
+  {links.map((link) => (
+    <a
+      key={link.label}
+      href={link.href}
+      className="flex min-h-11 items-center text-[14px] leading-[1.9] text-[var(--muted)] transition-colors hover:text-[var(--brand)]"
+    >
+      {link.label}
+    </a>
+  ))}
+</div>
+
     </div>
   );
 }
+
 
 export default function Footer() {
   return (
     <footer
       dir="rtl"
-      className="w-full bg-[var(--background)] px-6 pb-8 pt-12 md:px-10 lg:px-24"
+      className="w-full bg-[var(--surface-soft)] px-6 pb-8 pt-12 md:px-10 lg:px-24"
     >
       <div className="mx-auto flex w-full max-w-[1440px] flex-col gap-8">
 
@@ -83,18 +81,10 @@ export default function Footer() {
           </div>
 
           {/* گروه لینک‌ها */}
-          <div className="grid grid-cols-2 gap-6 lg:flex lg:flex-1 lg:justify-between lg:gap-10">
-            <FooterLinkGroup
-              title="همراهت هستیم"
-              links={supportLinks}
-            />
-
-            <FooterLinkGroup
-              title="کشف Habitree"
-              links={discoveryLinks}
-            />
-          </div>
-        </div>
+  <div className="w-full lg:max-w-[600px]">
+    <FooterLinkGroup title="کشف Habitree" links={discoveryLinks} />
+  </div>
+</div>
 
         {/* جداکننده */}
         <div className="h-px w-full bg-[var(--surface-soft)]" />
