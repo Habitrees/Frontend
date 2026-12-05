@@ -8,20 +8,86 @@ import axios, {
 let accessToken: string | null = import.meta.env.DEV
   ? import.meta.env.VITE_DEV_ACCESS_TOKEN || null
   : null;
+
+// Only a server-issued login or refresh result confirms a user session.
+let authenticated: boolean | null = null;
+const usernameStorageKey = "habitree.username";
+const legacyUsernameStorageKey = "habitree.session.username";
+let sessionUsername: string | null =
+  window.localStorage.getItem(usernameStorageKey) ??
+  window.sessionStorage.getItem(legacyUsernameStorageKey);
+
+if (sessionUsername) {
+  window.localStorage.setItem(usernameStorageKey, sessionUsername);
+  window.sessionStorage.removeItem(legacyUsernameStorageKey);
+}
+export function getSessionUsername(): string | null {
+  return sessionUsername;
+}
+
+export function setSessionUsername(username: string | null): void {
+  const nextUsername = username?.trim() || null;
+  sessionUsername = nextUsername;
+
+  if (nextUsername) {
+    window.localStorage.setItem(usernameStorageKey, nextUsername);
+  } else {
+    window.localStorage.removeItem(usernameStorageKey);
+    window.sessionStorage.removeItem(legacyUsernameStorageKey);
+  }
+
+  sessionListeners.forEach((listener) => listener());
+}
+
+const sessionListeners = new Set<() => void>();
+
+export function getAuthenticatedSession(): boolean | null {
+  return authenticated;
+}
+
+export function subscribeToSession(listener: () => void): () => void {
+  sessionListeners.add(listener);
+  return () => {
+    sessionListeners.delete(listener);
+  };
+}
+
+function updateAccessToken(
+  token: string | null,
+  username: string | null = sessionUsername,
+): void {
+  accessToken = token;
+  const next = Boolean(token);
+
+  const nextUsername = next ? username : null;
+  if (authenticated === next && sessionUsername === nextUsername) return;
+  sessionUsername = nextUsername;
+  if (nextUsername) window.localStorage.setItem(usernameStorageKey, nextUsername);
+  else window.localStorage.removeItem(usernameStorageKey);
+
+  authenticated = next;
+  sessionListeners.forEach((listener) => listener());
+}
+
 let sessionVersion = 0;
+
 let refreshInFlight: {
   version: number;
   promise: Promise<string>;
 } | null = null;
+
 let sessionChanging = false;
 
 export function getAccessToken(): string | null {
   return accessToken;
 }
 
-export function setAccessToken(token: string | null): void {
+export function setAccessToken(
+  token: string | null,
+  username: string | null = null,
+): void {
   sessionVersion++;
-  accessToken = token;
+  updateAccessToken(token, username);
 }
 
 export function clearAccessToken(): void {
@@ -34,6 +100,7 @@ export async function beginSessionChange(): Promise<void> {
   }
 
   const pending = refreshInFlight?.promise;
+
   clearAccessToken();
   sessionChanging = true;
 
@@ -52,13 +119,15 @@ export const api = axios.create({
   baseURL: import.meta.env.VITE_API_BASE_URL || "/api",
   withCredentials: true,
   timeout: 15000,
-  headers: { "Content-Type": "application/json" },
+  headers: {
+    "Content-Type": "application/json",
+  },
 });
 
 export async function csrfPost<T>(
   client: AxiosInstance,
   url: string,
-  body: object = {}
+  body: object = {},
 ) {
   const { data } = await client.get<{ csrfToken: string }>("/auth/csrf/");
 
@@ -67,7 +136,9 @@ export async function csrfPost<T>(
   }
 
   return client.post<T>(url, body, {
-    headers: { "X-CSRFToken": data.csrfToken },
+    headers: {
+      "X-CSRFToken": data.csrfToken,
+    },
   });
 }
 
@@ -84,26 +155,32 @@ export async function refreshAccessToken(): Promise<string> {
 
   const promise = (async () => {
     try {
-      const { data } = await csrfPost<{ access: string }>(
-        api,
-        "/auth/token/refresh/"
-      );
+      const { data } = await csrfPost<{
+        access: string;
+        user?: { username?: string };
+      }>(api, "/auth/token/refresh/");
 
       if (typeof data?.access !== "string" || !data.access.trim()) {
         throw new SessionStateError(
           "invalid-response",
-          "Invalid refresh response"
+          "Invalid refresh response",
         );
       }
 
       if (sessionVersion !== version) {
         throw new SessionStateError(
           "unavailable",
-          "Authentication changed during refresh"
+          "Authentication changed during refresh",
         );
       }
 
-      accessToken = data.access;
+      updateAccessToken(
+        data.access,
+        typeof data.user?.username === "string"
+          ? data.user.username
+          : sessionUsername,
+      );
+
       return data.access;
     } catch (error) {
       if (
@@ -122,15 +199,22 @@ export async function refreshAccessToken(): Promise<string> {
     }
   })();
 
-  refreshInFlight = { version, promise };
+  refreshInFlight = {
+    version,
+    promise,
+  };
+
   return promise;
 }
 
 export async function logout(): Promise<void> {
-  await beginSessionChange();
-
+  if (sessionChanging) throw new Error("Authentication is already changing");
+  sessionChanging = true;
   try {
+    // Finish a pending cookie rotation before invalidating the current refresh cookie.
+    await refreshInFlight?.promise.catch(() => undefined);
     await csrfPost(api, "/auth/token/blacklist/");
+    clearAccessToken();
   } finally {
     endSessionChange();
   }
@@ -189,7 +273,7 @@ api.interceptors.request.use((config: SessionRequest) => {
     if (config.authRetried && config.authVersion !== sessionVersion) {
       throw new SessionStateError(
         "unavailable",
-        "Authentication changed before retry"
+        "Authentication changed before retry",
       );
     }
 
@@ -242,6 +326,7 @@ api.interceptors.response.use(undefined, async (error: unknown) => {
 
   return api.request(config);
 });
+
 export class SessionStateError extends Error {
   readonly reason: "invalid-response" | "unavailable";
 

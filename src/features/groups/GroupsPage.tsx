@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { Check, Ellipsis, Flame, Globe2, Layers, LockKeyhole, LogOut, Plus, UsersRound } from "lucide-react";
 import { Button } from "../../shared/components/Button";
 import { NoticeToast } from "../../shared/components/NoticeToast";
@@ -10,7 +10,7 @@ import { HabitsHeader, HabitsMobileNavigation } from "../habits/components/Habit
 import { HabitsWelcome } from "../habits/components/HabitsWelcome";
 import { PlantIllustration } from "../habits/components/PlantIllustration";
 import { SortDropdown } from "../habits/components/SortDropdown";
-import { mockGroups, type GroupCardData } from "./data/mockGroups";
+import { groupDetailsPath, readGroups, saveGroups, toggleGroupCheck, type GroupCardData } from "./data/mockGroups";
 import "../habits/habits.css";
 import "./groups.css";
 
@@ -28,24 +28,7 @@ const sortOptions = [
   { value: "newest", label: "جدیدترین" },
   { value: "members", label: "بیشترین عضو" },
 ] as const;
-const storageKey = "habitree.mock-groups.v1";
 const formatNumber = new Intl.NumberFormat("fa-IR").format;
-
-function readGroups(): GroupCardData[] {
-  try {
-    const saved = sessionStorage.getItem(storageKey);
-    if (saved) {
-      const savedGroups = JSON.parse(saved) as GroupCardData[];
-      return savedGroups.map((group) => {
-        const sample = mockGroups.find(({ id }) => id === group.id);
-        return sample ? { ...group, total: sample.total } : group;
-      });
-    }
-  } catch {
-    return mockGroups;
-  }
-  return mockGroups;
-}
 
 export function GroupsPage({ openCreateOnRoute = false }: { openCreateOnRoute?: boolean }) {
   const navigate = useNavigate();
@@ -62,11 +45,7 @@ export function GroupsPage({ openCreateOnRoute = false }: { openCreateOnRoute?: 
     .sort(groupOrders[order]);
 
   useEffect(() => {
-    try {
-      sessionStorage.setItem(storageKey, JSON.stringify(groups));
-    } catch {
-      return;
-    }
+    saveGroups(groups);
   }, [groups]);
 
   function closeCreate() {
@@ -99,13 +78,7 @@ export function GroupsPage({ openCreateOnRoute = false }: { openCreateOnRoute?: 
   };
 
   function toggleToday(id: string) {
-    setGroups((current) => current.map((group) => {
-      if (group.id !== id) return group;
-      const checked = group.checkedOn === today;
-      if (!checked && group.completed >= group.total) return group;
-      const change = checked ? -1 : 1;
-      return { ...group, completed: group.completed + change, streak: group.streak + change, checkedOn: checked ? undefined : today };
-    }));
+    setGroups((current) => current.map((group) => group.id === id ? toggleGroupCheck(group, today) : group));
   }
 
   function leaveGroup(group: GroupCardData) {
@@ -183,7 +156,9 @@ function GroupCard({ group, checked, onToggle, onLeave }: {
     >
       <header className="group-card-heading">
         <div>
-          <h2 id={`group-${group.id}`}>{group.name}</h2>
+          <h2 id={`group-${group.id}`}>
+            <Link className="group-card-link hover:underline" to={groupDetailsPath(group.id)}>{group.name}</Link>
+          </h2>
           <p><UsersRound size={15} aria-hidden="true" /> {formatNumber(group.memberCount)} عضو</p>
         </div>
         <div className="group-card-tools">

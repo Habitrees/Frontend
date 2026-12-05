@@ -56,3 +56,40 @@ export const mockGroups: GroupCardData[] = [
     streak: 2,
   },
 ];
+
+const storageKey = "habitree.mock-groups.v1";
+
+export function readGroups(): GroupCardData[] {
+  try {
+    const saved = sessionStorage.getItem(storageKey);
+    if (saved) {
+      const savedGroups = JSON.parse(saved) as GroupCardData[];
+      return savedGroups.map((group) => {
+        const sample = mockGroups.find(({ id }) => id === group.id);
+        return sample ? { ...group, total: sample.total } : group;
+      });
+    }
+  } catch {
+    return mockGroups;
+  }
+  return mockGroups;
+}
+
+export function saveGroups(groups: GroupCardData[]) {
+  try {
+    sessionStorage.setItem(storageKey, JSON.stringify(groups));
+  } catch {
+    return;
+  }
+}
+
+export function toggleGroupCheck(group: GroupCardData, today: string): GroupCardData {
+  const checked = group.checkedOn === today;
+  if (!checked && group.completed >= group.total) return group;
+  const change = checked ? -1 : 1;
+  return { ...group, completed: group.completed + change, streak: group.streak + change, checkedOn: checked ? undefined : today };
+}
+
+export function groupDetailsPath(id: string) {
+  return `/groups/${encodeURIComponent(id)}`;
+}

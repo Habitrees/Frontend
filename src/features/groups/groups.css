@@ -1,4 +1,6 @@
 .group-card {
+  position: relative;
+  isolation: isolate;
   display: grid;
   gap: 12px;
   padding: 11px 18px 13px;
@@ -6,6 +8,19 @@
   border-radius: 16px;
   background: var(--input-surface);
   box-shadow: 0 4px 15px rgb(70 39 52 / 3%);
+}
+
+.group-card-link::after {
+  position: absolute;
+  inset: 0;
+  content: "";
+  cursor: pointer;
+}
+
+.group-card .group-actions,
+.group-card .habit-check {
+  position: relative;
+  z-index: 1;
 }
 
 .group-card-heading,
@@ -80,6 +95,11 @@
   font-size: clamp(16px, 1.6vw, 21px);
   font-weight: 800;
   overflow-wrap: anywhere;
+}
+
+.group-card-link {
+  text-underline-offset: 0.28em;
+  text-decoration-thickness: 2px;
 }
 
 .group-card p,

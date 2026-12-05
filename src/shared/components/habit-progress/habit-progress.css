@@ -1,0 +1,81 @@
+:is(.habits-page, .group-details) .habit-check {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  width: max-content;
+  min-height: 44px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--brand);
+  background: var(--input-surface);
+  color: var(--brand-dark);
+  font-weight: 700;
+  font-size: 12px;
+  white-space: nowrap;
+  transition: background-color 0.17s, border-color 0.17s, transform 0.17s;
+}
+:is(.habits-page, .group-details) .habit-check-circle {
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  flex: 0 0 20px;
+  border: 1.8px solid var(--brand);
+  border-radius: 50%;
+  color: var(--on-primary);
+  background: transparent;
+}
+:is(.habits-page, .group-details) .habit-check:hover:not(:disabled) {
+  background: var(--habits-soft);
+  border-color: var(--brand-dark);
+}
+:is(.habits-page, .group-details) .habit-check.checked {
+  border-color: var(--sage-border);
+  color: color-mix(in srgb, var(--sage) 40%, var(--habits-ink));
+  background: color-mix(in srgb, var(--sage) 10%, var(--input-surface));
+}
+:is(.habits-page, .group-details) .habit-check.checked .habit-check-circle {
+  background: color-mix(in srgb, var(--sage) 78%, var(--habits-ink));
+  border-color: color-mix(in srgb, var(--sage) 78%, var(--habits-ink));
+}
+:is(.habits-page, .group-details) .habit-check.checked:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--sage) 18%, var(--input-surface));
+  border-color: var(--sage);
+}
+:is(.habits-page, .group-details) .habit-check:active:not(:disabled) {
+  transform: scale(0.98);
+}
+/* Progress is a secondary, compact statistic. */
+:is(.habits-page, .group-details) .habit-progress {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  gap: 5px;
+}
+:is(.habits-page, .group-details) .habit-progress-label {
+  text-align: left;
+}
+:is(.habits-page, .group-details) .habit-progress-label strong {
+  color: var(--habits-primary);
+  font-size: 14px;
+  font-weight: 800;
+}
+:is(.habits-page, .group-details) .habit-progress-track {
+  height: 7px;
+  background: var(--habits-soft);
+  border-radius: 99px;
+  overflow: hidden;
+}
+:is(.habits-page, .group-details) .habit-progress-track > span {
+  display: block;
+  height: 100%;
+  background: var(--habits-primary);
+  border-radius: inherit;
+  transition: width 0.2s;
+}
+:is(.habits-page, .group-details) .habit-progress-details {
+  color: var(--habits-subtle-text);
+  font-size: 11px;
+  text-align: left;
+}

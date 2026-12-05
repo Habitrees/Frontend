@@ -1,7 +1,9 @@
 import { useRef, useState } from "react";
-import { CalendarDays, Check, Flame, Sprout, Trash2 } from "lucide-react";
+import { CalendarDays, Flame, Sprout, Trash2 } from "lucide-react";
 import { motion, useIsPresent } from "motion/react";
+import { HabitCheckButton, HabitProgress } from "../../../shared/components/habit-progress/HabitProgress";
 import type { HabitCardData } from "../services/habitsMapper";
+import { PlantIllustration } from "./PlantIllustration";
 import { decorativeAssets } from "./habitAssets";
 
 const fa = (value: number) => value.toLocaleString("fa-IR");
@@ -43,22 +45,25 @@ function UpcomingLabel({ habit }: { habit: HabitCardData }) {
 
 interface HabitCardProps {
   habit: HabitCardData;
+  scope?: "personal" | "group";
   busy: boolean;
   moving: boolean;
   recordDisabled: boolean;
   onToggleComplete: () => void;
-  onRequestDelete: () => void;
+  onRequestDelete?: () => void;
 }
 
 /** One-click daily check-in; every visible metric comes from the API. */
 export function HabitCard({
   habit,
+  scope = "personal",
   busy,
   moving,
   recordDisabled,
   onToggleComplete,
   onRequestDelete,
 }: HabitCardProps) {
+  const Heading = scope === "group" ? "h2" : "h3";
   const isPresent = useIsPresent();
   const [actionsOpen, setActionsOpen] = useState(false);
   const actionsRef = useRef<HTMLButtonElement>(null);
@@ -96,47 +101,38 @@ export function HabitCard({
       aria-busy={busy}
     >
       <div className="habit-identity">
-        <span
-          className="habit-plant habit-plant-placeholder"
-          role="img"
-          aria-label={plantLabel}
-          title={plantLabel}
-        >
-          <Sprout aria-hidden="true" />
-        </span>
+        {scope === "group" ? (
+          <span className="grid h-[46px] w-[42px] shrink-0 place-items-center rounded-xl bg-sage-soft">
+            <PlantIllustration type={habit.plant.species} width={32} height={32} />
+          </span>
+        ) : (
+          <span className="habit-plant habit-plant-placeholder" role="img" aria-label={plantLabel} title={plantLabel}>
+            <Sprout aria-hidden="true" />
+          </span>
+        )}
         <div className="habit-identity-copy">
-          <h3>{habit.title}</h3>
+          <Heading>{habit.title}</Heading>
           {habit.subtitle && <span className="habit-description">{habit.subtitle}</span>}
           {habit.goalPerOccurrence && <span className="habit-description">هدف هر نوبت: {habit.goalPerOccurrence}</span>}
-          <span className="habit-scope">عادت شخصی</span>
-          <span className="habit-description">{plantLabel}</span>
+          {scope === "personal" && (
+            <>
+              <span className="habit-scope">عادت شخصی</span>
+              <span className="habit-description">{plantLabel}</span>
+            </>
+          )}
         </div>
       </div>
       <div className="habit-check-area">
         {canChange ? (
-          <button
-            type="button"
-            className={`habit-check${completedToday ? " checked" : ""}`}
-            aria-label={`${actionLabel} برای ${habit.title}${
-              habit.status === "completed" ? "؛ دوره تکمیل شد" : ""
-            }`}
-            title={actionLabel}
+          <HabitCheckButton
+            completedToday={completedToday}
+            hasLog={habit.today.hasLog}
+            busy={busy}
             disabled={!isPresent || recordDisabled || busy}
-            onClick={onToggleComplete}
-          >
-            <span className="habit-check-circle" aria-hidden="true">
-              {completedToday && <Check size={14} strokeWidth={3} />}
-            </span>
-            <span>
-              {busy
-                ? "در حال ثبت…"
-                : completedToday
-                ? "انجام شد"
-                : habit.today.hasLog
-                ? "لغو ثبت ناموفق"
-                : "انجام امروز"}
-            </span>
-          </button>
+            actionLabel={actionLabel}
+            accessibleLabel={`${actionLabel} برای ${habit.title}${habit.status === "completed" ? "؛ دوره تکمیل شد" : ""}`}
+            onToggleComplete={onToggleComplete}
+          />
         ) : !habit.today.due &&
           (habit.status === "active" || habit.status === "upcoming") ? (
           <UpcomingLabel habit={habit} />
@@ -152,26 +148,7 @@ export function HabitCard({
           </span>
         )}
       </div>
-      <div className="habit-progress" dir="rtl">
-        <div className="habit-progress-label">
-          <strong>{fa(percent)}٪</strong>
-        </div>
-        <div
-          className="habit-progress-track"
-          role="progressbar"
-          aria-label={`پیشرفت کل ${habit.title}`}
-          aria-valuemin={0}
-          aria-valuemax={100}
-          aria-valuenow={percent}
-        >
-          <span style={{ width: `${percent}%` }} />
-        </div>
-        <div className="habit-progress-details">
-          <span>
-            {fa(habit.stats.completed)} از {fa(habit.stats.total)} نوبت
-          </span>
-        </div>
-      </div>
+      <HabitProgress title={habit.title} percent={percent} completed={habit.stats.completed} total={habit.stats.total} />
       <div
         className="habit-streak"
         aria-label={`${fa(habit.stats.streak)} ${unit} پیوسته`}
@@ -182,7 +159,7 @@ export function HabitCard({
           {fa(habit.stats.streak)} {unit}
         </span>
       </div>
-      <div className="habit-actions"
+      {scope === "personal" && onRequestDelete && <div className="habit-actions"
         onBlur={(event) => {
           if (!event.currentTarget.contains(event.relatedTarget)) setActionsOpen(false);
         }}
@@ -213,7 +190,7 @@ export function HabitCard({
             <Trash2 size={17} aria-hidden="true" /> حذف عادت
           </button>
         </div>
-      </div>
+      </div>}
     </motion.article>
   );
 }

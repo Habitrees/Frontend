@@ -8,6 +8,7 @@ type InputProps = InputHTMLAttributes<HTMLInputElement> & {
   error?: string;
   hint?: string;
   complete?: boolean;
+  compact?: boolean;
 };
 
 export function Input({
@@ -18,6 +19,7 @@ export function Input({
   error,
   hint,
   complete,
+  compact = false,
   className = "",
   ...props
 }: InputProps) {
@@ -56,7 +58,7 @@ export function Input({
             ? "complete"
             : "incomplete"
         }
-        className={`flex h-[54px] items-center gap-3 rounded-xl border bg-input-surface px-4 transition-[border-color,box-shadow] duration-200 ${inputFrameStyle}`}
+        className={`flex ${compact ? "h-11" : "h-[54px]"} items-center gap-3 rounded-xl border bg-input-surface px-4 transition-[border-color,box-shadow] duration-200 ${inputFrameStyle}`}
       >
         {icon && (
           <span className="shrink-0 text-sage" aria-hidden="true">

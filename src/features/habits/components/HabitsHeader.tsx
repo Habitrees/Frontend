@@ -1,9 +1,9 @@
 import { UserRound } from 'lucide-react';
-import { NavLink } from 'react-router-dom';
+import { Link, NavLink } from 'react-router-dom';
 import { decorativeAssets, mobileNavAssets } from './habitAssets';
+import { SidebarToggle } from '../../../app/layout/SidebarToggle';
 
 type WorkspacePage = "habits" | "groups";
-
 export function HabitsHeader() {
   return (
     <header className="topbar">
@@ -11,8 +11,11 @@ export function HabitsHeader() {
       <span className="icon-button" title="اعلان‌ها هنوز فعال نشده‌اند">
         <img src={decorativeAssets.notification} alt="اعلان‌ها" />
       </span>
-      <span className="topbar-title brand-title" lang="en">habitree</span>
-      <span className="brand-mark" aria-hidden="true"><img src={decorativeAssets.brandMark} alt="" /></span>
+      <Link to="/" className="topbar-title flex items-center gap-2 sm:gap-4" aria-label="صفحه اصلی Habitree">
+        <span className="brand-title" lang="en">habitree</span>
+        <span className="brand-mark" aria-hidden="true"><img src={decorativeAssets.brandMark} alt="" /></span>
+      </Link>
+      <SidebarToggle />
     </header>
   );
 }
