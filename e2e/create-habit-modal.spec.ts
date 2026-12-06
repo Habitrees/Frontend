@@ -1,4 +1,4 @@
-import { expect, test } from './fixtures/habits-api';
+import { expect, habit, test } from './fixtures/habits-api';
 import type { Page } from '@playwright/test';
 
 async function openCreateHabitModal(page: Page) {
@@ -15,6 +15,41 @@ test.describe('Create habit modal', () => {
   test.beforeEach(async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.clock.setFixedTime(new Date(2026, 10, 24, 12));
+  });
+
+  test('مقدار هر نوبت و مدت دوره را جداگانه می‌فرستد', async ({ page, habitsApi }) => {
+    const sample = habit(6, 'نوشیدن آب');
+    habitsApi.createdHabit = {
+      ...sample,
+      description: '',
+      goal: { ...sample.goal, goal_type: 'count', target_value: '30.00', unit: 'لیوان' },
+      schedule: { ...sample.schedule, duration_days: 17, end_date: '1405-09-24' },
+      total_periods: 17,
+    };
+
+    const dialog = await openCreateHabitModal(page);
+    const next = dialog.getByRole('button', { name: 'بعدی' });
+    await dialog.getByRole('textbox', { name: 'نام عادت' }).fill('نوشیدن آب');
+    await dialog.locator('.create-habit-date-field .create-habit-picker-trigger').click();
+    await dialog.locator('.create-habit-calendar-day.is-today').click();
+    await next.click();
+    await dialog.getByText('تعدادی', { exact: true }).click();
+    await dialog.getByRole('textbox', { name: 'مقدار هدف' }).fill('۳۰');
+    await dialog.getByRole('textbox', { name: 'واحد' }).fill('لیوان');
+    await dialog.getByRole('textbox', { name: 'مدت دوره (روز)' }).fill('۱۷');
+    await next.click();
+    await next.click();
+    await dialog.getByRole('button', { name: 'ساخت عادت', exact: true }).click();
+
+    await expect(dialog).toBeHidden();
+    expect(habitsApi.mutations).toEqual([{
+      method: 'POST',
+      path: '/api/challenges/',
+      body: expect.objectContaining({ goal_type: 'count', target_value: '30', unit: 'لیوان', duration_days: 17 }),
+    }]);
+    const card = page.getByRole('article', { name: 'نوشیدن آب' });
+    await expect(card).toContainText('هدف هر نوبت: ۳۰ لیوان');
+    await expect(card).toContainText('۰ از ۱۷ نوبت');
   });
 
   test('دکمه‌های اصلی مودال کار می‌کنند', async ({ page }) => {

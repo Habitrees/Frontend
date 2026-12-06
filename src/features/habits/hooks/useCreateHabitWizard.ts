@@ -17,6 +17,7 @@ const defaultValues: CreateHabitFormValues = {
   polarity: "positive",
   startDate: localDateKey(new Date()),
   startDateConfirmed: false,
+  durationDays: "",
   goalType: "duration",
   target: "",
   unit: "",
@@ -69,11 +70,22 @@ const goalSchema = z
     goalType: z.enum(["duration", "count", "binary"]),
     target: z.string(),
     unit: z.string(),
+    durationDays: z.string(),
     cadence: z.enum(["daily", "weekly", "monthly"]),
     weekdays: z.array(z.number().int().min(0).max(6)),
     monthDay: z.string(),
   })
   .superRefine((value, context) => {
+    if (value.durationDays.trim()) {
+      const duration = parseLocalizedNumber(value.durationDays);
+      if (!Number.isInteger(duration) || duration < 1 || duration > 730) {
+        context.addIssue({
+          code: "custom",
+          path: ["durationDays"],
+          message: "مدت دوره باید عددی صحیح بین ۱ تا ۷۳۰ روز باشد.",
+        });
+      }
+    }
     if (value.goalType !== "binary") {
       const target = parseLocalizedNumber(value.target);
       if (!Number.isFinite(target) || target <= 0) {
@@ -246,6 +258,7 @@ export function useCreateHabitWizard() {
           goalType: current.goalType,
           target: current.target,
           unit: current.unit,
+          durationDays: current.durationDays,
           cadence: current.cadence,
           weekdays: current.weekdays,
           monthDay: current.monthDay,
@@ -306,6 +319,7 @@ export function useCreateHabitWizard() {
       subtitle: buildSubtitle(current),
       polarity: current.polarity,
       startDate: current.startDate,
+      durationDays: current.durationDays.trim() ? parseLocalizedNumber(current.durationDays) : undefined,
       cadence: current.cadence as HabitCadence,
       streakMode: current.streakMode,
       measurement,

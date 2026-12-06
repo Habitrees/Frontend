@@ -1,0 +1,1 @@
+export function inputClass(error?: string) { return `h-11 w-full rounded-xl border bg-background px-4 text-sm text-(--habits-ink) outline-none focus:ring-2 focus:ring-(--habits-primary)/25 ${error ? "border-(--feedback-error)" : "border-(--habits-search-border)"}`; }
