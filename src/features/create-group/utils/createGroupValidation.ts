@@ -20,6 +20,10 @@ export function validateStep(step: number, value: GroupFormValues): GroupFieldEr
     else if (title.length > 80) errors.title = "نام عادت گروه نمی‌تواند بیشتر از ۸۰ حرف باشد.";
     if (value.description.length > 120) errors.description = "توضیحات نمی‌تواند بیشتر از ۱۲۰ حرف باشد.";
     if (!value.startDate) errors.startDate = "تاریخ شروع را انتخاب کن.";
+    if (value.durationDays.trim()) {
+      const duration = parseLocalizedNumber(value.durationDays);
+      if (!Number.isInteger(duration) || duration < 1 || duration > 730) errors.durationDays = "مدت دوره باید عددی صحیح بین ۱ تا ۷۳۰ روز باشد.";
+    }
   } else if (step === 2) {
     if (value.goalType !== "binary") {
       const target = parseLocalizedNumber(value.target);

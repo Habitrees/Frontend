@@ -9,7 +9,7 @@ interface PendingInvitation { request: CreateGroupRequest; result: CreateGroupRe
 
 export const initialGroupValues: GroupFormValues = {
   groupName: "", privacy: "private", selectedMembers: [], title: "", description: "", polarity: "positive",
-  startDate: localDateKey(new Date()), goalType: "duration", target: "", unit: "", cadence: "daily",
+  startDate: localDateKey(new Date()), durationDays: "", goalType: "duration", target: "", unit: "", cadence: "daily",
   weekdays: [0, 1, 2, 3, 4, 5, 6], monthDay: "", streakMode: "flexible", reminderEnabled: false,
   reminderTime: "21:00", plant: "pothos", plantName: "",
 };
@@ -21,7 +21,8 @@ function buildRequest(value: GroupFormValues): CreateGroupRequest {
     : value.cadence === "monthly" ? { cadence: value.cadence, monthDays: [parseLocalizedNumber(value.monthDay)] } : { cadence: value.cadence };
   return {
     group: { name: value.groupName.trim(), privacy: value.privacy, memberIds: value.selectedMembers.map((member) => member.id) },
-    habit: { title: value.title.trim(), description: value.description.trim(), polarity: value.polarity, startDate: value.startDate, goal, schedule,
+    habit: { title: value.title.trim(), description: value.description.trim(), polarity: value.polarity, startDate: value.startDate,
+      durationDays: value.durationDays.trim() ? parseLocalizedNumber(value.durationDays) : 40, goal, schedule,
       streakMode: value.streakMode, reminder: { enabled: value.reminderEnabled, time: value.reminderEnabled ? value.reminderTime : null }, plant: value.plant, plantName: value.plantName.trim() },
   };
 }

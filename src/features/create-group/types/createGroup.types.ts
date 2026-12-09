@@ -19,6 +19,7 @@ export interface GroupFormValues {
   description: string;
   polarity: HabitPolarity;
   startDate: string;
+  durationDays: string;
   goalType: GoalType;
   target: string;
   unit: string;
@@ -42,6 +43,7 @@ export interface CreateGroupRequest {
     description: string;
     polarity: HabitPolarity;
     startDate: string;
+    durationDays: number;
     goal: { type: GoalType; target?: number; unit?: string };
     schedule: { cadence: Cadence; weekdays?: number[]; monthDays?: number[] };
     streakMode: StreakMode;

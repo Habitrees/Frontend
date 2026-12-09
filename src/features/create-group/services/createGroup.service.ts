@@ -111,7 +111,7 @@ function toApiGroupRequest(request: CreateGroupRequest): ApiGroupCreateRequest {
       description: habit.description,
       habit_kind: habit.polarity,
       start_date: toJalaliDate(habit.startDate),
-      duration_days: DEFAULT_GROUP_DURATION_DAYS,
+      duration_days: habit.durationDays || DEFAULT_GROUP_DURATION_DAYS,
       goal_type: goalType,
       target_value: habit.goal.type === "binary" ? null : String(habit.goal.target),
       unit: habit.goal.unit ?? "",

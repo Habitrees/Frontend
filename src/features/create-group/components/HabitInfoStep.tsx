@@ -14,6 +14,10 @@ export function HabitInfoStep({ values, errors, onChange }: Props) {
     <div className="space-y-2.5">
         <Field id="habit-title" label="نام عادت گروه" error={errors.title}><input id="habit-title" required value={values.title} onChange={(event) => onChange("title", event.target.value)} maxLength={80} placeholder="مثلاً مطالعه روزانه" className={inputClass(errors.title)} aria-invalid={Boolean(errors.title)} /></Field>
         <Field id="habit-description" label="توضیحات" error={errors.description}><textarea id="habit-description" value={values.description} onChange={(event) => onChange("description", event.target.value)} maxLength={120} rows={2} placeholder="هر شب، پیش از خواب کتاب می‌خوانیم." className={`${inputClass(errors.description)} h-auto min-h-16 py-2`} aria-invalid={Boolean(errors.description)} /></Field>
+        <Field id="group-habit-duration" label="مدت دوره (روز)" error={errors.durationDays}>
+          <input id="group-habit-duration" inputMode="numeric" value={values.durationDays} onChange={(event) => onChange("durationDays", event.target.value)} placeholder="پیش‌فرض: ۴۰ روز" className={inputClass(errors.durationDays)} aria-invalid={Boolean(errors.durationDays)} aria-describedby={errors.durationDays ? undefined : "group-habit-duration-hint"} />
+          {!errors.durationDays && <span id="group-habit-duration-hint" className="mt-1 block text-xs leading-5 text-(--habits-muted)">تعداد نوبت‌ها از مدت دوره و برنامهٔ تکرار حساب می‌شود.</span>}
+        </Field>
         <fieldset><legend className="mb-2 text-sm font-bold text-(--habits-ink)">نوع عادت گروه</legend><div className="grid grid-cols-2 gap-2"><Choice label="مثبت · ساختن" active={values.polarity === "positive"} onClick={() => onChange("polarity", "positive")} /><Choice label="منفی · ترک کردن" active={values.polarity === "negative"} onClick={() => onChange("polarity", "negative")} /></div></fieldset>
         <JalaliCalendar value={values.startDate} error={errors.startDate} onChange={(value) => onChange("startDate", value)} />
     </div>
