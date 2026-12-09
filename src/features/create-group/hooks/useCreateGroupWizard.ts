@@ -1,10 +1,11 @@
 import { useCallback, useMemo, useState } from "react";
-import { createGroup } from "../services/createGroup.service";
+import { createGroup, inviteGroupMembers } from "../services/createGroup.service";
 import { parseLocalizedNumber, validateAll, validateStep } from "../utils/createGroupValidation";
 import { localDateKey } from "../utils/jalaliDate";
 import type { CreateGroupRequest, CreateGroupResponse, GroupFieldErrors, GroupFormField, GroupFormValues } from "../types/createGroup.types";
 
 export type OnGroupCreated = (request: CreateGroupRequest, result: CreateGroupResponse) => void;
+interface PendingInvitation { request: CreateGroupRequest; result: CreateGroupResponse; memberIds: string[] }
 
 export const initialGroupValues: GroupFormValues = {
   groupName: "", privacy: "private", selectedMembers: [], title: "", description: "", polarity: "positive",
@@ -31,11 +32,13 @@ export function useCreateGroupWizard(onCreated?: OnGroupCreated) {
   const [errors, setErrors] = useState<GroupFieldErrors>({});
   const [busy, setBusy] = useState(false);
   const [feedback, setFeedback] = useState<{ kind: "success" | "error"; text: string } | null>(null);
+  const [pendingInvitation, setPendingInvitation] = useState<PendingInvitation | null>(null);
   const update = useCallback(<K extends GroupFormField>(field: K, value: GroupFormValues[K]) => {
+    if (pendingInvitation) return;
     setValues((current) => ({ ...current, [field]: value }));
     setErrors((current) => { const next = { ...current }; delete next[field]; return next; });
     setFeedback(null);
-  }, []);
+  }, [pendingInvitation]);
   const validate = useCallback((currentStep = step) => {
     const nextErrors = validateStep(currentStep, values);
     setErrors(nextErrors);
@@ -43,21 +46,62 @@ export function useCreateGroupWizard(onCreated?: OnGroupCreated) {
   }, [step, values]);
   const next = useCallback(() => { if (!validate()) return false; setStep((current) => Math.min(4, current + 1)); setFeedback(null); return true; }, [validate]);
   const previous = useCallback(() => { setStep((current) => Math.max(0, current - 1)); setErrors({}); setFeedback(null); }, []);
+
   const submit = useCallback(async () => {
+    if (busy) return;
+    if (pendingInvitation) {
+      setBusy(true);
+      setFeedback(null);
+      try {
+        await inviteGroupMembers(pendingInvitation.result.id, pendingInvitation.memberIds);
+        setPendingInvitation(null);
+        setFeedback({ kind: "success", text: `گروه «${pendingInvitation.result.name}» ساخته شد و دعوت‌ها ارسال شدند.` });
+        onCreated?.(pendingInvitation.request, {
+          ...pendingInvitation.result,
+          invitedMemberIds: pendingInvitation.memberIds,
+        });
+      } catch (reason) {
+        const message = reason instanceof Error ? reason.message : "ارسال دعوت‌ها ناموفق بود.";
+        setFeedback({ kind: "error", text: `گروه ساخته شده است، اما دعوت اعضا ارسال نشد: ${message} برای تلاش دوباره، همین دکمه را بزن.` });
+      } finally {
+        setBusy(false);
+      }
+      return;
+    }
+
     const allErrors = validateAll(values);
     if (Object.keys(allErrors).length) { setErrors(allErrors); const first = [0, 1, 2, 3, 4].find((index) => Object.keys(validateStep(index, values)).length); if (first !== undefined) setStep(first); return; }
-    if (busy) return;
-    setBusy(true); setFeedback(null);
+
+    setBusy(true);
+    setFeedback(null);
     try {
       const request = buildRequest(values);
       const result = await createGroup(request);
-      setFeedback({ kind: "success", text: `گروه «${result.name}» با موفقیت ساخته شد.` });
-      onCreated?.(request, result);
+      const memberIds = request.group.memberIds;
+      if (memberIds.length) {
+        const pending = { request, result, memberIds };
+        setPendingInvitation(pending);
+        try {
+          await inviteGroupMembers(result.id, memberIds);
+        } catch (reason) {
+          const message = reason instanceof Error ? reason.message : "ارسال دعوت‌ها ناموفق بود.";
+          setFeedback({ kind: "error", text: `گروه «${result.name}» ساخته شد، اما دعوت اعضا ارسال نشد: ${message} دکمهٔ زیر فقط دعوت‌ها را دوباره می‌فرستد.` });
+          return;
+        }
+        setPendingInvitation(null);
+        setFeedback({ kind: "success", text: `گروه «${result.name}» ساخته شد و دعوت‌ها ارسال شدند.` });
+      } else {
+        setFeedback({ kind: "success", text: `گروه «${result.name}» با موفقیت ساخته شد.` });
+      }
+      onCreated?.(request, { ...result, invitedMemberIds: memberIds });
+    } catch (reason) {
+      setFeedback({ kind: "error", text: reason instanceof Error ? reason.message : "ساخت گروه ناموفق بود." });
+    } finally {
+      setBusy(false);
     }
-    catch (reason) { setFeedback({ kind: "error", text: reason instanceof Error ? reason.message : "ساخت گروه ناموفق بود." }); }
-    finally { setBusy(false); }
-  }, [busy, onCreated, values]);
-  const reset = useCallback(() => { setValues({ ...initialGroupValues, startDate: localDateKey(new Date()) }); setStep(0); setErrors({}); setFeedback(null); }, []);
+  }, [busy, onCreated, pendingInvitation, values]);
+
+  const reset = useCallback(() => { setValues({ ...initialGroupValues, startDate: localDateKey(new Date()) }); setStep(0); setErrors({}); setFeedback(null); setPendingInvitation(null); }, []);
   const currentErrors = useMemo(() => errors, [errors]);
-  return { values, step, errors: currentErrors, busy, feedback, update, next, previous, validate, submit, reset };
+  return { values, step, errors: currentErrors, busy, feedback, pendingInvitation, update, next, previous, validate, submit, reset };
 }

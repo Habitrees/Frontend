@@ -96,11 +96,13 @@ export function CreateGroupModal({ onClose, onCreated }: CreateGroupModalProps) 
 
       <form onSubmit={continueFlow} noValidate className="flex min-h-0 flex-1 flex-col overflow-hidden">
         <div ref={contentRef} className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-1 pb-1 [scrollbar-width:thin] [scrollbar-color:var(--habits-border)_transparent] [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-(--habits-border)">
+          <fieldset disabled={Boolean(wizard.pendingInvitation)} className="contents">
           {step === 0 && <GroupInfoStep values={wizard.values} errors={wizard.errors} onChange={wizard.update} />}
           {step === 1 && <HabitInfoStep values={wizard.values} errors={wizard.errors} onChange={wizard.update} />}
           {step === 2 && <GoalPlanStep values={wizard.values} errors={wizard.errors} onChange={wizard.update} />}
           {step === 3 && <RulesReminderStep values={wizard.values} errors={wizard.errors} onChange={wizard.update} />}
           {step === 4 && <PlantSelectionStep values={wizard.values} errors={wizard.errors} onChange={wizard.update} />}
+          </fieldset>
           {wizard.feedback && <p className={`mt-4 rounded-xl p-3 text-sm leading-6 ${wizard.feedback.kind === "success" ? "bg-sage-soft text-sage-dark" : "bg-red-50 text-(--feedback-error)"}`} role={wizard.feedback.kind === "success" ? "status" : "alert"}>{wizard.feedback.text}</p>}
         </div>
 
@@ -109,9 +111,9 @@ export function CreateGroupModal({ onClose, onCreated }: CreateGroupModalProps) 
             <button type="button" onClick={onClose} disabled={wizard.busy} className="min-h-10 flex-1 rounded-xl px-4 text-sm font-bold text-(--habits-primary) hover:bg-(--habits-soft) disabled:opacity-50 sm:order-1 sm:flex-none">انصراف</button>
             <div dir="ltr" className="flex flex-1 gap-2 sm:order-3">
               <button type="submit" dir="rtl" disabled={wizard.busy || wizard.feedback?.kind === "success"} className="min-h-11 flex-1 rounded-xl bg-(--habits-primary) px-5 text-sm font-bold text-white transition hover:bg-brand-dark focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--habits-primary) disabled:cursor-wait disabled:opacity-60 sm:flex-none">
-                {step === 4 && !wizard.busy ? "ساخت گروه" : wizard.busy ? "در حال ساخت گروه…" : <>بعدی<ArrowLeft className="mr-2 inline" size={16} aria-hidden="true" /></>}
+                {wizard.pendingInvitation ? "ارسال دوبارهٔ دعوت‌ها" : step === 4 && !wizard.busy ? "ساخت گروه" : wizard.busy ? "در حال ساخت گروه…" : <>بعدی<ArrowLeft className="mr-2 inline" size={16} aria-hidden="true" /></>}
               </button>
-              <button type="button" onClick={wizard.previous} disabled={step === 0 || wizard.busy} className="min-h-11 flex-1 rounded-xl border border-(--habits-border) bg-white px-5 text-sm font-bold text-(--habits-primary) hover:bg-(--habits-soft) disabled:cursor-not-allowed disabled:opacity-40 sm:flex-none">قبلی</button>
+              <button type="button" onClick={wizard.previous} disabled={step === 0 || wizard.busy || Boolean(wizard.pendingInvitation)} className="min-h-11 flex-1 rounded-xl border border-(--habits-border) bg-white px-5 text-sm font-bold text-(--habits-primary) hover:bg-(--habits-soft) disabled:cursor-not-allowed disabled:opacity-40 sm:flex-none">قبلی</button>
             </div>
           </div>
           <p className="text-center text-xs text-(--habits-muted)" aria-live="polite">مرحله {((step + 1).toLocaleString("fa-IR"))} از ۵ · تغییرات هنوز ذخیره نشده‌اند</p>

@@ -9,9 +9,6 @@ export interface GroupMember {
   id: string;
   name: string;
   username: string;
-  phone: string;
-  membership: string;
-  joinedAt: string;
 }
 
 export interface GroupFormValues {
@@ -61,4 +58,13 @@ export interface CreateGroupResponse {
   invitedMemberIds: string[];
 }
 
-export interface MemberSearchResponse { results: GroupMember[] }
+export interface ApiGroupUser {
+  id: number | string;
+  username: string;
+  full_name: string;
+}
+
+export interface MemberSearchResponse {
+  results: ApiGroupUser[];
+  next_offset?: number | null;
+}
