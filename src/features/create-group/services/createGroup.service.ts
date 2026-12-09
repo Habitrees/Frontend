@@ -18,7 +18,7 @@ interface ApiGroupCreateRequest {
   goal: string;
   description: string;
   visibility: "private" | "public";
-  join_policy: "open";
+  join_policy: "open" | "invite_only";
   warning_after_days: number;
   challenge: {
     title: string;
@@ -32,7 +32,7 @@ interface ApiGroupCreateRequest {
     period_type: "daily" | "weekly" | "monthly";
     schedule_rule: { weekdays?: number[]; month_day?: number };
     streak_policy: "strict" | "flexible";
-    policy_config: string;
+    policy_config: Record<string, unknown>;
     plant: { species: "pothos" | "sansevieria" | "orchid"; nickname: string };
     reminder: { enabled: boolean; local_time: string | null; message: string };
   };
@@ -104,7 +104,7 @@ function toApiGroupRequest(request: CreateGroupRequest): ApiGroupCreateRequest {
     goal,
     description: habit.description,
     visibility: group.privacy,
-    join_policy: "open",
+    join_policy: group.privacy === "private" ? "invite_only" : "open",
     warning_after_days: DEFAULT_GROUP_WARNING_AFTER_DAYS,
     challenge: {
       title: habit.title,
@@ -118,7 +118,7 @@ function toApiGroupRequest(request: CreateGroupRequest): ApiGroupCreateRequest {
       period_type: habit.schedule.cadence,
       schedule_rule: scheduleRule,
       streak_policy: habit.streakMode,
-      policy_config: "",
+      policy_config: {},
       plant: { species: habit.plant, nickname: habit.plantName },
       reminder: {
         enabled: habit.reminder.enabled,

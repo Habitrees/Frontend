@@ -3,6 +3,7 @@ import { Link, useNavigate } from "react-router-dom";
 import { Check, Ellipsis, Flame, Globe2, Layers, LockKeyhole, LogOut, Plus, UsersRound } from "lucide-react";
 import { Button } from "../../shared/components/Button";
 import { NoticeToast } from "../../shared/components/NoticeToast";
+import { api } from "../../shared/api/axios";
 import { CreateGroupModal } from "../create-group/CreateGroupPage";
 import type { OnGroupCreated } from "../create-group/hooks/useCreateGroupWizard";
 import { localDateKey } from "../create-group/utils/jalaliDate";
@@ -10,7 +11,7 @@ import { HabitsHeader, HabitsMobileNavigation } from "../habits/components/Habit
 import { HabitsWelcome } from "../habits/components/HabitsWelcome";
 import { PlantIllustration } from "../habits/components/PlantIllustration";
 import { SortDropdown } from "../habits/components/SortDropdown";
-import { groupDetailsPath, readGroups, saveGroups, toggleGroupCheck, type GroupCardData } from "./data/mockGroups";
+import { groupDetailsPath, saveGroups, toggleGroupCheck, type GroupCardData } from "./data/mockGroups";
 import "../habits/habits.css";
 import "./groups.css";
 
@@ -30,9 +31,66 @@ const sortOptions = [
 ] as const;
 const formatNumber = new Intl.NumberFormat("fa-IR").format;
 
+interface ApiGroup {
+  id: number;
+  name: string;
+  goal: string;
+  description: string;
+  visibility: "public" | "private";
+  created_at: string;
+  member_count: number;
+  challenge: {
+    title: string;
+    description: string;
+    plant: string;
+    completed_periods: number;
+    total_periods: number;
+    current_streak: number;
+  };
+}
+
+interface ApiGroupListResponse {
+  counts: { all: number; today: number; completed: number };
+  results: ApiGroup[];
+}
+
+function toGroupCard(group: ApiGroup): GroupCardData {
+  const { challenge } = group;
+  return {
+    id: String(group.id),
+    name: group.name,
+    privacy: group.visibility,
+    memberCount: group.member_count,
+    createdAt: group.created_at,
+    habitTitle: challenge.title || group.goal,
+    habitDescription: challenge.description || group.description,
+    plant: challenge.plant === "orchid" || challenge.plant === "sansevieria" ? challenge.plant : "pothos",
+    completed: challenge.completed_periods,
+    total: challenge.total_periods > 0 ? challenge.total_periods : 1,
+    streak: challenge.current_streak,
+  };
+}
+
+function groupListError(error: unknown): string {
+  if (error && typeof error === "object" && "response" in error) {
+    const response = (error as { response?: { status?: number; data?: unknown } }).response;
+    if (response?.status === 401) return "برای دیدن گروه‌ها وارد حساب کاربری شو.";
+    if (response?.data && typeof response.data === "object") {
+      const body = response.data as Record<string, unknown>;
+      if (typeof body.detail === "string") return body.detail;
+      if (typeof body.message === "string") return body.message;
+    }
+  }
+  return error instanceof Error ? error.message : "دریافت فهرست گروه‌ها ناموفق بود.";
+}
+
 export function GroupsPage({ openCreateOnRoute = false }: { openCreateOnRoute?: boolean }) {
   const navigate = useNavigate();
-  const [groups, setGroups] = useState(readGroups);
+  const [groups, setGroups] = useState<GroupCardData[]>([]);
+  const [loadingGroups, setLoadingGroups] = useState(true);
+  const [groupsError, setGroupsError] = useState<string | null>(null);
+  const [hasLoadedGroups, setHasLoadedGroups] = useState(false);
+  const [reloadGroups, setReloadGroups] = useState(0);
   const [filter, setFilter] = useState<(typeof groupFilters)[number]["value"]>("all");
   const [order, setOrder] = useState<keyof typeof groupOrders>("newest");
   const [createOpen, setCreateOpen] = useState(false);
@@ -45,8 +103,26 @@ export function GroupsPage({ openCreateOnRoute = false }: { openCreateOnRoute?: 
     .sort(groupOrders[order]);
 
   useEffect(() => {
-    saveGroups(groups);
-  }, [groups]);
+    let active = true;
+    api.get<ApiGroupListResponse>("/groups/", { params: { filter: "all" } })
+      .then(({ data }) => {
+        if (!Array.isArray(data?.results)) throw new Error("پاسخ فهرست گروه‌ها از سرور معتبر نیست.");
+        if (!active) return;
+        setGroups(data.results.map(toGroupCard));
+        setHasLoadedGroups(true);
+      })
+      .catch((error: unknown) => {
+        if (active) setGroupsError(groupListError(error));
+      })
+      .finally(() => {
+        if (active) setLoadingGroups(false);
+      });
+    return () => { active = false; };
+  }, [reloadGroups]);
+
+  useEffect(() => {
+    if (hasLoadedGroups) saveGroups(groups);
+  }, [groups, hasLoadedGroups]);
 
   function closeCreate() {
     setCreateOpen(false);
@@ -120,7 +196,9 @@ export function GroupsPage({ openCreateOnRoute = false }: { openCreateOnRoute?: 
               <GroupCard key={group.id} group={group} checked={group.checkedOn === today}
                 onToggle={() => toggleToday(group.id)} onLeave={() => leaveGroup(group)} />
             ))}
-            {!visibleGroups.length && <p className="page-state" role="status">گروهی در این دسته نیست.</p>}
+            {loadingGroups && <p className="page-state" role="status">در حال دریافت گروه‌ها…</p>}
+            {!loadingGroups && groupsError && <div className="page-state" role="alert"><p>{groupsError}</p><button type="button" onClick={() => { setLoadingGroups(true); setGroupsError(null); setReloadGroups((count) => count + 1); }}>تلاش دوباره</button></div>}
+            {!loadingGroups && !groupsError && !visibleGroups.length && <p className="page-state" role="status">گروهی در این دسته نیست.</p>}
           </section>
         </main>
         <HabitsMobileNavigation activePage="groups" />
