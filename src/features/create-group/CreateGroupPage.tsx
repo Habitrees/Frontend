@@ -7,6 +7,7 @@ import { GoalPlanStep } from "./components/GoalPlanStep";
 import { RulesReminderStep } from "./components/RulesReminderStep";
 import { PlantSelectionStep } from "./components/PlantSelectionStep";
 import { useCreateGroupWizard, type OnGroupCreated } from "./hooks/useCreateGroupWizard";
+import "./create-group.css";
 
 export interface CreateGroupModalProps {
   onClose: () => void;
@@ -66,7 +67,7 @@ export function CreateGroupModal({ onClose, onCreated }: CreateGroupModalProps) 
   const step = wizard.step;
   return <div
     dir="rtl"
-    className="fixed inset-0 z-50 grid place-items-center overflow-y-auto bg-black/35 p-4 font-sans text-(--habits-ink) max-[700px]:p-2"
+    className="create-group-modal fixed inset-0 z-50 grid place-items-center overflow-y-auto bg-black/35 p-4 font-sans text-(--habits-ink) max-[700px]:p-2"
     onMouseDown={(event) => {
       if (event.target === event.currentTarget && !wizard.busy) onClose();
     }}

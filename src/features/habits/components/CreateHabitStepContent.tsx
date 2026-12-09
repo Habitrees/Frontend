@@ -9,6 +9,10 @@ import {
   Sprout,
 } from "lucide-react";
 import { Input } from "../../../shared/components/Input";
+import { ChoiceGroup } from "../../../shared/components/ChoiceGroup";
+import { FormStepHeading } from "../../../shared/components/FormStepHeading";
+import { WeekdaySelector } from "../../../shared/components/WeekdaySelector";
+import { PersianDatePicker } from "../../../shared/components/PersianDatePicker";
 import type {
   CreateHabitFieldErrors,
   CreateHabitFormValues,
@@ -31,6 +35,12 @@ interface CreateHabitStepContentProps {
   ) => void;
 }
 
+const cadenceLabels: Record<HabitCadence, string> = {
+  daily: "روزانه",
+  weekly: "هفتگی",
+  monthly: "ماهانه",
+};
+
 const weekdays = [
   { label: "ش", name: "شنبه", value: 6 },
   { label: "ی", name: "یکشنبه", value: 0 },
@@ -40,12 +50,6 @@ const weekdays = [
   { label: "پ", name: "پنجشنبه", value: 4 },
   { label: "ج", name: "جمعه", value: 5 },
 ];
-
-const cadenceLabels: Record<HabitCadence, string> = {
-  daily: "روزانه",
-  weekly: "هفتگی",
-  monthly: "ماهانه",
-};
 
 const persianDateFormatter = new Intl.DateTimeFormat("fa-IR-u-ca-persian", {
   day: "numeric",
@@ -58,11 +62,7 @@ const persianMonthFormatter = new Intl.DateTimeFormat("fa-IR-u-ca-persian", {
 });
 const persianPartsFormatter = new Intl.DateTimeFormat(
   "en-US-u-ca-persian-nu-latn",
-  {
-    year: "numeric",
-    month: "numeric",
-    day: "numeric",
-  },
+  { year: "numeric", month: "numeric", day: "numeric" },
 );
 const persianDigits = new Intl.NumberFormat("fa-IR", { useGrouping: false });
 
@@ -224,54 +224,6 @@ function useInlinePickerScroll(open: boolean) {
   }, [open]);
 
   return panelRef;
-}
-
-function ChoiceGroup<T extends string>({
-  label,
-  value,
-  options,
-  onChange,
-  columns = 2,
-}: {
-  label: string;
-  value: T;
-  options: { value: T; label: string }[];
-  onChange: (value: T) => void;
-  columns?: 2 | 3;
-}) {
-  return (
-    <fieldset className="create-habit-fieldset">
-      {label && <legend>{label}</legend>}
-      <div className={`create-habit-choices columns-${columns}`}>
-        {options.map((option) => (
-          <button
-            key={option.value}
-            type="button"
-            aria-pressed={value === option.value}
-            className={`create-habit-choice${value === option.value ? " is-selected" : ""}`}
-            onClick={() => onChange(option.value)}
-          >
-            {option.label}
-          </button>
-        ))}
-      </div>
-    </fieldset>
-  );
-}
-
-function StepHeading({
-  title,
-  description,
-}: {
-  title: string;
-  description: string;
-}) {
-  return (
-    <div className="create-habit-step-heading">
-      <h3>{title}</h3>
-      <p>{description}</p>
-    </div>
-  );
 }
 
 function PersianCalendarPicker({
@@ -628,9 +580,8 @@ function BasicsStep({
 }: CreateHabitStepContentProps) {
   return (
     <>
-      <StepHeading
+      <FormStepHeading
         title="بذر عادتت را بکار"
-        description="برای شروع، کمی از عادت تازه‌ات بگو."
       />
       <div className="create-habit-fields">
         <Input
@@ -661,7 +612,7 @@ function BasicsStep({
             { value: "negative", label: "منفی · ترک کردن" },
           ]}
         />
-        <PersianCalendarPicker
+        <PersianDatePicker
           value={values.startDate}
           confirmed={values.startDateConfirmed}
           error={fieldErrors.startDate || fieldErrors.startDateConfirmed}
@@ -677,16 +628,6 @@ function GoalStep({
   fieldErrors,
   onFieldChange,
 }: CreateHabitStepContentProps) {
-  const toggleWeekday = (day: number) => {
-    const next = values.weekdays.includes(day)
-      ? values.weekdays.filter((item) => item !== day)
-      : [...values.weekdays, day];
-    onFieldChange(
-      "weekdays",
-      weekdays.map((item) => item.value).filter((item) => next.includes(item)),
-    );
-  };
-
   const parsedTarget = parseLocalizedNumber(values.target);
   const goalDescription =
     values.goalType === "binary"
@@ -706,9 +647,8 @@ function GoalStep({
 
   return (
     <>
-      <StepHeading
+      <FormStepHeading
         title="هدفت را مشخص کن"
-        description={`${values.title || "عادت تازه"}؛ یک هدف کوچک و قابل انجام.`}
       />
       <div className="create-habit-fields">
         <ChoiceGroup
@@ -752,6 +692,16 @@ function GoalStep({
             />
           </div>
         )}
+        <Input
+          id="create-habit-duration-days"
+          label="مدت دوره (روز)"
+          value={values.durationDays}
+          onChange={(event) => onFieldChange("durationDays", event.target.value)}
+          inputMode="numeric"
+          placeholder="پیش‌فرض: ۴۰ روز"
+          hint="تعداد نوبت‌ها از مدت دوره و برنامهٔ تکرار حساب می‌شه."
+          error={fieldErrors.durationDays}
+        />
         <div className="create-habit-fieldset">
           <span className="create-habit-legend">برنامه تکرار</span>
           <ChoiceGroup<HabitCadence>
@@ -792,26 +742,11 @@ function GoalStep({
             </div>
           ) : (
             <>
-              <div className="create-habit-weekdays" aria-label="روزهای هفته">
-                {weekdays.map((day) => {
-                  const selected =
-                    values.cadence === "daily" ||
-                    values.weekdays.includes(day.value);
-                  return (
-                    <button
-                      key={day.value}
-                      type="button"
-                      aria-label={day.name}
-                      aria-pressed={selected}
-                      disabled={values.cadence === "daily"}
-                      className={selected ? "is-selected" : ""}
-                      onClick={() => toggleWeekday(day.value)}
-                    >
-                      {day.name}
-                    </button>
-                  );
-                })}
-              </div>
+              <WeekdaySelector
+                cadence={values.cadence}
+                selectedDays={values.weekdays}
+                onChange={(days) => onFieldChange("weekdays", days)}
+              />
               {fieldErrors.weekdays && (
                 <FieldError>{fieldErrors.weekdays}</FieldError>
               )}
@@ -823,16 +758,6 @@ function GoalStep({
             </FieldError>
           )}
         </div>
-        <Input
-          id="create-habit-duration-days"
-          label="مدت دوره (روز)"
-          value={values.durationDays}
-          onChange={(event) => onFieldChange("durationDays", event.target.value)}
-          inputMode="numeric"
-          placeholder="پیش‌فرض: ۴۰ روز"
-          hint="تعداد نوبت‌ها از مدت دوره و برنامهٔ تکرار حساب می‌شه."
-          error={fieldErrors.durationDays}
-        />
       </div>
     </>
   );
@@ -850,9 +775,8 @@ function RulesStep({
 
   return (
     <>
-      <StepHeading
+      <FormStepHeading
         title="با ریتم خودت ادامه بده"
-        description={`قانون زنجیره و زمان یادآوری «${values.title || "عادت تازه"}» را انتخاب کن.`}
       />
       <div className="create-habit-fields">
         <ChoiceGroup<StreakMode>
@@ -921,9 +845,8 @@ function PlantStep({
 
   return (
     <>
-      <StepHeading
+      <FormStepHeading
         title="همراه سبزت را انتخاب کن"
-        description="با هر بار انجام عادت، گیاهت یک قدم رشد می‌کند."
       />
       <div className="create-habit-fields">
         <div

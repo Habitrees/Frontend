@@ -129,24 +129,10 @@ export function GroupsPage({ openCreateOnRoute = false }: { openCreateOnRoute?: 
     if (openCreateOnRoute) navigate("/groups", { replace: true });
   }
 
-  const addGroup: OnGroupCreated = (request, result) => {
-    const { habit } = request;
-    const goal = habit.goal.target
-      ? `${formatNumber(habit.goal.target)} ${habit.goal.unit ?? ""}`.trim()
-      : "";
-    setGroups((current) => [{
-      id: result.id,
-      name: result.name,
-      privacy: request.group.privacy,
-      memberCount: 1,
-      createdAt: result.createdAt,
-      habitTitle: habit.title,
-      habitDescription: habit.description || goal,
-      plant: habit.plant,
-      completed: 0,
-      total: 40,
-      streak: 0,
-    }, ...current]);
+  const addGroup: OnGroupCreated = (_request, result) => {
+    setLoadingGroups(true);
+    setGroupsError(null);
+    setReloadGroups((count) => count + 1);
     setFilter("all");
     setOrder("newest");
     setNotice({ message: `گروه «${result.name}» ساخته شد.` });

@@ -1,0 +1,128 @@
+.create-group-modal .group-info-step #group-info-heading,
+.create-group-modal #group-invite-heading {
+  color: var(--brand-dark);
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.create-group-modal #selected-members-heading {
+  color: var(--brand-dark);
+}
+
+.create-group-modal .create-habit-step-heading h3 {
+  color: var(--brand-dark);
+  font-size: 22px;
+  font-weight: 800;
+}
+
+.create-group-modal .create-habit-fields .create-habit-fieldset > legend {
+  color: var(--brand-dark);
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.create-group-modal .group-rules-step .create-habit-fields strong,
+.create-group-modal .group-rules-step .create-habit-fields h3 {
+  color: var(--habits-ink);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.create-group-modal .create-habit-fields {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.create-group-modal .create-habit-fields .flex.w-full.flex-col {
+  gap: 6px;
+}
+
+.create-group-modal .create-habit-fields .flex.w-full.flex-col > label {
+  color: var(--brand-dark);
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.5;
+}
+
+.create-group-modal .create-habit-fields .flex.w-full.flex-col > div {
+  height: 46px;
+  min-height: 46px;
+  padding-inline: 13px;
+  border-color: var(--habits-search-border);
+  border-radius: 12px;
+  box-shadow: none;
+}
+
+.create-group-modal .create-habit-fields .flex.w-full.flex-col > div:focus-within {
+  border-color: var(--habits-primary);
+  box-shadow: 0 0 0 3px rgb(132 70 91 / 9%);
+}
+
+.create-group-modal .create-habit-fields .flex.w-full.flex-col input,
+.create-group-modal .create-habit-fields .flex.w-full.flex-col textarea {
+  color: var(--habits-ink);
+  font-size: 13px;
+  font-weight: 400;
+}
+
+.create-group-modal .create-habit-fields .flex.w-full.flex-col > p {
+  margin: 0;
+  font-size: 11px;
+  line-height: 1.6;
+}
+
+.create-group-modal .create-habit-fields label:not(.relative) {
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.create-group-modal .create-habit-fields #member-search {
+  font-size: 13px;
+  font-weight: 400;
+}
+
+.create-group-modal .create-habit-fields #reminder-time-trigger {
+  height: 46px;
+  font-size: 13px;
+  font-weight: 400;
+}
+
+.create-group-modal .create-habit-fields #reminder-time-error {
+  font-size: 11px;
+}
+
+@media (max-width: 700px) {
+  .create-group-modal .create-habit-step-heading h3 {
+    font-size: 20px;
+  }
+
+  .create-group-modal .create-habit-fields {
+    gap: 10px;
+  }
+
+  .create-group-modal .create-habit-fields .flex.w-full.flex-col > label {
+    font-size: 12px;
+  }
+
+  .create-group-modal .create-habit-fields label:not(.relative) {
+    font-size: 12px;
+  }
+
+  .create-group-modal .create-habit-fields .flex.w-full.flex-col > div {
+    height: 42px;
+    min-height: 42px;
+    padding-inline: 12px;
+    border-radius: 11px;
+  }
+
+  .create-group-modal .create-habit-fields .flex.w-full.flex-col input,
+  .create-group-modal .create-habit-fields .flex.w-full.flex-col textarea {
+    font-size: 12px;
+  }
+
+  .create-group-modal .create-habit-fields #reminder-time-trigger {
+    height: 42px;
+    font-size: 12px;
+  }
+}
