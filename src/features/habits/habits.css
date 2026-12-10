@@ -86,6 +86,9 @@
   width: 26px;
   height: 26px;
 }
+.habits-page .bottom-nav {
+  display: none;
+}
 /* Keep a reading-width workspace even on very wide monitors. */
 .habits-page .page-content {
   display: flex;
@@ -328,7 +331,7 @@
   flex-direction: column;
   gap: 12px;
 }
-.habits-page .habit-card {
+:is(.habits-page, .group-habit-card) .habit-card {
   display: grid;
   position: relative;
   align-items: center;
@@ -344,35 +347,37 @@
   border-radius: 16px;
   background: var(--input-surface);
   box-shadow: 0 3px 10px color-mix(in srgb, var(--brand-dark) 4%, transparent);
+}
+.habits-page :is(.habit-card, .group-card) {
   transition: border-color 0.15s, background-color 0.15s;
 }
-.habits-page .habit-card:hover {
+:is(.habits-page, .group-habit-card) .habit-card:hover {
   border-color: var(--habits-search-border);
 }
-.habits-page .habit-card.is-busy {
+:is(.habits-page, .group-habit-card) .habit-card.is-busy {
   opacity: 0.7;
 }
-.habits-page .habit-card.is-checked {
+:is(.habits-page, .group-habit-card) .habit-card.is-checked {
   background: color-mix(in srgb, var(--sage) 2%, var(--input-surface));
 }
-.habits-page .habit-card.is-checked:hover,
-.habits-page .habit-card.is-completed:hover {
+:is(.habits-page, .group-habit-card) .habit-card.is-checked:hover,
+:is(.habits-page, .group-habit-card) .habit-card.is-completed:hover {
   border-color: var(--sage);
 }
-.habits-page .habit-identity {
+:is(.habits-page, .group-habit-card) .habit-identity {
   display: flex;
   align-items: center;
   min-width: 0;
   gap: 12px;
 }
-.habits-page .habit-identity-copy {
+:is(.habits-page, .group-habit-card) .habit-identity-copy {
   display: flex;
   flex-direction: column;
   min-width: 0;
   align-items: flex-start;
   gap: 3px;
 }
-.habits-page .habit-identity h3 {
+:is(.habits-page, .group-habit-card) .habit-identity :is(h2, h3) {
   margin: 0;
   max-width: 100%;
   overflow-wrap: anywhere;
@@ -381,13 +386,13 @@
   font-weight: 800;
   color: var(--brand-dark);
 }
-.habits-page .habit-description {
+:is(.habits-page, .group-habit-card) .habit-description {
   color: var(--habits-subtle-text);
   font-size: 12px;
   line-height: 1.6;
   overflow-wrap: anywhere;
 }
-.habits-page .habit-plant {
+:is(.habits-page, .group-habit-card) .habit-plant {
   width: 68px;
   height: 68px;
   flex: 0 0 68px;
@@ -396,7 +401,7 @@
   background: color-mix(in srgb, var(--habits-soft) 45%, var(--input-surface));
   object-fit: contain;
 }
-.habits-page .habit-scope {
+:is(.habits-page, .group-habit-card) .habit-scope {
   align-self: flex-start;
   padding: 1px 9px;
   border-radius: 99px;
@@ -406,7 +411,7 @@
   line-height: 1.75;
   overflow-wrap: anywhere;
 }
-.habits-page .habit-scope.is-group {
+:is(.habits-page, .group-habit-card) .habit-scope.is-group {
   background: color-mix(in srgb, var(--sage) 15%, var(--input-surface));
   color: color-mix(in srgb, var(--sage) 48%, var(--habits-ink));
 }
@@ -426,7 +431,7 @@
 }
 
 /* Small pill, empty circle for pending and filled green circle for success. */
-.habits-page .habit-check-area {
+:is(.habits-page, .group-habit-card) .habit-check-area {
   display: flex;
   justify-content: center;
   align-items: center;
@@ -434,95 +439,14 @@
   padding-inline-start: 12px;
   border-inline-start: 1px solid var(--habits-border);
 }
-.habits-page .habit-check {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 7px;
-  width: max-content;
-  min-height: 44px;
-  padding: 6px 12px;
-  border-radius: 999px;
-  border: 1px solid var(--brand);
-  background: var(--input-surface);
-  color: var(--brand-dark);
-  font-weight: 700;
-  font-size: 12px;
-  white-space: nowrap;
-  transition: background-color 0.17s, border-color 0.17s, transform 0.17s;
-}
-.habits-page .habit-check-circle {
-  display: grid;
-  place-items: center;
-  width: 20px;
-  height: 20px;
-  flex: 0 0 20px;
-  border: 1.8px solid var(--brand);
-  border-radius: 50%;
-  color: var(--on-primary);
-  background: transparent;
-}
-.habits-page .habit-check:hover:not(:disabled) {
-  background: var(--habits-soft);
-  border-color: var(--brand-dark);
-}
-.habits-page .habit-check.checked {
-  border-color: var(--sage-border);
-  color: color-mix(in srgb, var(--sage) 40%, var(--habits-ink));
-  background: color-mix(in srgb, var(--sage) 10%, var(--input-surface));
-}
-.habits-page .habit-check.checked .habit-check-circle {
-  background: color-mix(in srgb, var(--sage) 78%, var(--habits-ink));
-  border-color: color-mix(in srgb, var(--sage) 78%, var(--habits-ink));
-}
-.habits-page .habit-check.checked:hover:not(:disabled) {
-  background: color-mix(in srgb, var(--sage) 18%, var(--input-surface));
-  border-color: var(--sage);
-}
-.habits-page .habit-check:active:not(:disabled) {
-  transform: scale(0.98);
-}
-.habits-page .habit-check-unavailable {
+:is(.habits-page, .group-habit-card) .habit-check-unavailable {
   color: var(--habits-subtle-text);
   font-size: 12px;
   line-height: 1.6;
   text-align: center;
 }
 
-/* Progress is a secondary, compact statistic. */
-.habits-page .habit-progress {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-  gap: 5px;
-}
-.habits-page .habit-progress-label {
-  text-align: left;
-}
-.habits-page .habit-progress-label strong {
-  color: var(--habits-primary);
-  font-size: 14px;
-  font-weight: 800;
-}
-.habits-page .habit-progress-track {
-  height: 7px;
-  background: var(--habits-soft);
-  border-radius: 99px;
-  overflow: hidden;
-}
-.habits-page .habit-progress-track > span {
-  display: block;
-  height: 100%;
-  background: var(--habits-primary);
-  border-radius: inherit;
-  transition: width 0.2s;
-}
-.habits-page .habit-progress-details {
-  color: var(--habits-subtle-text);
-  font-size: 11px;
-  text-align: left;
-}
-.habits-page .habit-streak {
+:is(.habits-page, .group-habit-card) .habit-streak {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -536,15 +460,15 @@
   font-weight: 600;
   font-size: 12px;
 }
-.habits-page .habit-streak svg {
+:is(.habits-page, .group-habit-card) .habit-streak svg {
   color: var(--brand);
   flex-shrink: 0;
 }
-.habits-page .habit-actions {
+:is(.habits-page, .group-habit-card) .habit-actions {
   position: relative;
   justify-self: end;
 }
-.habits-page .habit-menu-trigger {
+:is(.habits-page, .group-habit-card) .habit-menu-trigger {
   display: inline-grid;
   place-items: center;
   width: 44px;
@@ -555,14 +479,40 @@
   background: transparent;
   color: var(--habits-subtle-text);
 }
-.habits-page .habit-menu-trigger:hover:not(:disabled) {
+:is(.habits-page, .group-habit-card) .habit-menu-trigger:hover:not(:disabled) {
   background: var(--habits-soft);
   color: var(--habits-primary);
 }
-.habits-page .habit-menu-trigger img {
+:is(.habits-page, .group-habit-card) .habit-menu-trigger img {
   display: block;
   width: 21px;
   height: 21px;
+}
+.habits-page .habit-card.has-open-menu {
+  z-index: 2;
+}
+.habits-page .habit-menu-panel {
+  position: absolute;
+  inset-inline-end: 0;
+  top: calc(100% + 4px);
+  width: max-content;
+  padding: 4px;
+  border: 1px solid var(--habits-border);
+  border-radius: 12px;
+  background: var(--input-surface);
+  box-shadow: 0 8px 22px var(--habits-menu-shadow);
+}
+.habits-page .habit-menu-panel button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding-inline: 12px;
+  border-radius: 8px;
+  color: var(--feedback-error);
+}
+.habits-page .habit-menu-panel button:hover:not(:disabled) {
+  background: var(--habits-soft);
 }
 
 /* A compact, non-modal celebration centered on the viewport. */
@@ -615,7 +565,7 @@
   color: var(--habits-subtle-text);
   overflow-wrap: anywhere;
 }
-.habits-page .habit-card.is-moving {
+:is(.habits-page, .group-habit-card) .habit-card.is-moving {
   z-index: 2;
 }
 .habits-page .page-notice,
@@ -726,17 +676,17 @@
   .habits-page .page-content {
     padding: 20px 24px 34px;
   }
-  .habits-page .habit-card {
+  :is(.habits-page, .group-habit-card) .habit-card {
     grid-template-columns: minmax(0, 1.5fr) 142px minmax(112px, 0.9fr) 82px 44px;
     gap: 12px;
     padding: 12px;
   }
-  .habits-page .habit-plant {
+  :is(.habits-page, .group-habit-card) .habit-plant {
     width: 54px;
     height: 54px;
     flex-basis: 54px;
   }
-  .habits-page .habit-check-area {
+  :is(.habits-page, .group-habit-card) .habit-check-area {
     padding-inline-start: 8px;
   }
 }
@@ -760,31 +710,31 @@
   .habits-page .habit-sort-row {
     flex-basis: 150px;
   }
-  .habits-page .habit-card {
+  :is(.habits-page, .group-habit-card) .habit-card {
     grid-template-columns: minmax(0, 1fr) minmax(115px, 0.8fr) 90px 44px;
     gap: 10px 14px;
     min-height: 0;
   }
-  .habits-page .habit-identity {
+  :is(.habits-page, .group-habit-card) .habit-identity {
     grid-column: 1 / 3;
     grid-row: 1;
   }
-  .habits-page .habit-check-area {
+  :is(.habits-page, .group-habit-card) .habit-check-area {
     grid-column: 1;
     grid-row: 2;
     justify-content: start;
     border-inline-start: 0;
     padding: 0;
   }
-  .habits-page .habit-progress {
+  :is(.habits-page, .group-habit-card) .habit-progress {
     grid-column: 2 / 5;
     grid-row: 2;
   }
-  .habits-page .habit-streak {
+  :is(.habits-page, .group-habit-card) .habit-streak {
     grid-column: 3;
     grid-row: 1;
   }
-  .habits-page .habit-actions {
+  :is(.habits-page, .group-habit-card) .habit-actions {
     grid-column: 4;
     grid-row: 1;
   }
@@ -874,59 +824,59 @@
   }
   /* Keep the main action and overflow menu together; reserve a separate
      quiet row for the two progress indicators. Columns follow RTL order. */
-  .habits-page .habit-card {
+  :is(.habits-page, .group-habit-card) .habit-card {
     grid-template-columns: minmax(0, 1fr) 46px 52px 44px;
     gap: 10px 6px;
     padding: 12px;
     border-radius: 14px;
   }
-  .habits-page .habit-identity {
+  :is(.habits-page, .group-habit-card) .habit-identity {
     grid-column: 1;
     grid-row: 1;
     align-items: flex-start;
     gap: 7px;
   }
-  .habits-page .habit-identity h3 {
+  :is(.habits-page, .group-habit-card) .habit-identity :is(h2, h3) {
     font-size: 14px;
   }
-  .habits-page .habit-description {
+  :is(.habits-page, .group-habit-card) .habit-description {
     font-size: 11px;
   }
-  .habits-page .habit-scope {
+  :is(.habits-page, .group-habit-card) .habit-scope {
     font-size: 10px;
   }
-  .habits-page .habit-plant {
+  :is(.habits-page, .group-habit-card) .habit-plant {
     width: 42px;
     height: 46px;
     flex-basis: 42px;
   }
-  .habits-page .habit-check-area {
+  :is(.habits-page, .group-habit-card) .habit-check-area {
     grid-column: 2 / 4;
     grid-row: 1;
     justify-content: flex-end;
     align-self: start;
   }
-  .habits-page .habit-check {
+  :is(.habits-page, .group-habit-card) .habit-check {
     max-width: 100%;
     padding-inline: 8px;
     gap: 5px;
     font-size: 11px;
   }
-  .habits-page .habit-check-circle {
+  :is(.habits-page, .group-habit-card) .habit-check-circle {
     width: 18px;
     height: 18px;
     flex-basis: 18px;
   }
-  .habits-page .habit-check-unavailable {
+  :is(.habits-page, .group-habit-card) .habit-check-unavailable {
     max-width: 100%;
     overflow-wrap: anywhere;
   }
-  .habits-page .habit-actions {
+  :is(.habits-page, .group-habit-card) .habit-actions {
     grid-column: 4;
     grid-row: 1;
     align-self: start;
   }
-  .habits-page .habit-progress {
+  :is(.habits-page, .group-habit-card) .habit-progress {
     grid-column: 1 / 3;
     grid-row: 2;
     display: grid;
@@ -935,20 +885,20 @@
     align-items: center;
     gap: 4px 8px;
   }
-  .habits-page .habit-progress-label {
+  :is(.habits-page, .group-habit-card) .habit-progress-label {
     grid-column: 2;
     grid-row: 1;
   }
-  .habits-page .habit-progress-track {
+  :is(.habits-page, .group-habit-card) .habit-progress-track {
     grid-column: 1;
     grid-row: 1;
   }
-  .habits-page .habit-progress-details {
+  :is(.habits-page, .group-habit-card) .habit-progress-details {
     grid-column: 1 / 3;
     grid-row: 2;
     text-align: right;
   }
-  .habits-page .habit-streak {
+  :is(.habits-page, .group-habit-card) .habit-streak {
     grid-column: 3 / 5;
     grid-row: 2;
     justify-self: end;
@@ -957,7 +907,7 @@
     line-height: 18px;
     padding: 6px 9px;
   }
-  .habits-page .habit-streak svg {
+  :is(.habits-page, .group-habit-card) .habit-streak svg {
     width: 17px;
     height: 17px;
   }
@@ -969,18 +919,18 @@
 /* Very narrow phones: give the title its full usable width, and keep
    completion within easy reach just below the top-left menu. */
 @media (max-width: 379px) {
-  .habits-page .habit-identity {
+  :is(.habits-page, .group-habit-card) .habit-identity {
     grid-column: 1 / 4;
   }
-  .habits-page .habit-check-area {
+  :is(.habits-page, .group-habit-card) .habit-check-area {
     grid-column: 3 / 5;
     grid-row: 2;
   }
-  .habits-page .habit-streak {
+  :is(.habits-page, .group-habit-card) .habit-streak {
     grid-column: 3 / 5;
     grid-row: 3;
   }
-  .habits-page .habit-progress {
+  :is(.habits-page, .group-habit-card) .habit-progress {
     grid-column: 1 / 3;
     grid-row: 3;
   }
@@ -999,59 +949,59 @@
   .habits-page .tabs button svg {
     display: none;
   }
-  .habits-page .habit-check {
+  :is(.habits-page, .group-habit-card) .habit-check {
     padding-inline: 8px;
   }
-  .habits-page .habit-plant {
+  :is(.habits-page, .group-habit-card) .habit-plant {
     width: 34px;
     height: 40px;
     flex-basis: 34px;
     padding: 3px;
   }
-  .habits-page .habit-identity {
+  :is(.habits-page, .group-habit-card) .habit-identity {
     gap: 5px;
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .habits-page .habit-card,
+  :is(.habits-page, .group-habit-card) .habit-card,
   .habits-page .sort-trigger img,
-  .habits-page .habit-check,
-  .habits-page .habit-progress-track > span,
+  :is(.habits-page, .group-habit-card) .habit-check,
+  :is(.habits-page, .group-habit-card) .habit-progress-track > span,
   .habits-page .tabs button {
     transition: none;
   }
-  .habits-page .habit-check:active:not(:disabled) {
+  :is(.habits-page, .group-habit-card) .habit-check:active:not(:disabled) {
     transform: none;
   }
 }
 
 /* The API supplies species and growth stage, not image assets. */
-.habits-page .habit-plant-placeholder {
+:is(.habits-page, .group-habit-card) .habit-plant-placeholder {
   display: grid;
   place-items: center;
   color: var(--brand);
 }
-.habits-page .habit-plant-placeholder svg {
+:is(.habits-page, .group-habit-card) .habit-plant-placeholder svg {
   width: 65%;
   height: 65%;
 }
-.habits-page .habit-check:disabled,
-.habits-page .habit-menu-trigger:disabled {
+:is(.habits-page, .group-habit-card) .habit-check:disabled,
+:is(.habits-page, .group-habit-card) .habit-menu-trigger:disabled {
   cursor: not-allowed;
 }
 
 /* Long server-provided content must not enlarge grid tracks. */
-.habits-page .habit-identity-copy,
-.habits-page .habit-check-area,
-.habits-page .habit-progress {
+:is(.habits-page, .group-habit-card) .habit-identity-copy,
+:is(.habits-page, .group-habit-card) .habit-check-area,
+:is(.habits-page, .group-habit-card) .habit-progress {
   min-width: 0;
 }
-.habits-page .habit-identity-copy h3,
-.habits-page .habit-description,
+:is(.habits-page, .group-habit-card) .habit-identity-copy :is(h2, h3),
+:is(.habits-page, .group-habit-card) .habit-description,
 .habits-page .page-notice p {
   overflow-wrap: anywhere;
 }
-.habits-page .habit-check {
+:is(.habits-page, .group-habit-card) .habit-check {
   white-space: normal;
 }
 

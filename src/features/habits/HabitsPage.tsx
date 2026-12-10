@@ -1,8 +1,10 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Plus, Sprout } from "lucide-react";
+import { Plus } from "lucide-react";
 import { AnimatePresence, MotionConfig } from "motion/react";
 import { Button } from "../../shared/components/Button";
+import { NoticeToast } from "../../shared/components/NoticeToast";
 import { CreateHabitModal } from "./components/CreateHabitModal";
+import { DeleteHabitDialog } from "./components/DeleteHabitDialog";
 import { HabitCard } from "./components/HabitCard";
 import {
   HabitCompletionFeedback,
@@ -13,7 +15,11 @@ import { createHabitOnServer } from "./services/createHabitApi";
 import type { CreateHabitInput } from "./types";
 import { celebrateHabitCompletion } from "./utils/celebrateHabitCompletion";
 import { HabitFilters } from "./components/HabitFilters";
-import { HabitsHeader } from "./components/HabitsHeader";
+import { HabitsWelcome } from "./components/HabitsWelcome";
+import {
+  HabitsHeader,
+  HabitsMobileNavigation,
+} from "./components/HabitsHeader";
 import { useHabits } from "./hooks/useHabits";
 import type { HabitsListRepository } from "./services/habitsRepository";
 import { httpHabitsRepository } from "./services/httpHabitsRepository";
@@ -38,7 +44,9 @@ export function HabitsPage({
   const [createDialogOpen, setCreateDialogOpen] = useState(false);
   const [creating, setCreating] = useState(false);
   const [createError, setCreateError] = useState<string | null>(null);
-  const [createNotice, setCreateNotice] = useState<string | null>(null);
+  const [habitNotice, setHabitNotice] = useState<{ message: string } | null>(null);
+  const clearNotice = useCallback(() => setHabitNotice(null), []);
+  const [habitToDelete, setHabitToDelete] = useState<HabitCardData | null>(null);
   const [recordFeedback, setRecordFeedback] =
     useState<CompletionFeedback | null>(null);
   const clearFeedback = useCallback(() => setRecordFeedback(null), []);
@@ -54,6 +62,7 @@ export function HabitsPage({
     actionsDisabled,
     mutationError,
     toggleToday,
+    deleteHabit,
   } = useHabits(repository, { filter: status, ordering: sort }, clearFeedback);
   const filtered = useMemo(() => putCompletedLast(habits), [habits]);
 
@@ -92,11 +101,11 @@ export function HabitsPage({
   async function saveNewHabit(input: CreateHabitInput): Promise<boolean> {
     setCreating(true);
     setCreateError(null);
-    setCreateNotice(null);
+    setHabitNotice(null);
 
     try {
       await createHabitOnServer(input);
-      setCreateNotice("عادت با موفقیت ساخته شد.");
+      setHabitNotice({ message: "عادت با موفقیت ساخته شد." });
       setPage(1);
       if (status === "all" && sort === "newest") {
         reload();
@@ -121,51 +130,7 @@ export function HabitsPage({
         <div className="application">
           <HabitsHeader />
           <main className="page-content">
-            <section className="welcome-panel" aria-label="خوشامدگویی">
-              <div>
-                <p className="welcome-headline">
-                  <Sprout size={23} aria-hidden="true" />
-                  سلام، روزت سبز!
-                </p>
-                <p>هر عادت کوچک، تو را یک قدم به رشد نزدیک‌تر می‌کند.</p>
-              </div>
-              <svg
-                className="welcome-botanical"
-                viewBox="0 0 160 108"
-                aria-hidden="true"
-                focusable="false"
-              >
-                <path
-                  d="M13 102C48 78 65 38 133 13"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2.4"
-                  strokeLinecap="round"
-                />
-                <g fill="currentColor" opacity=".82">
-                  <path d="M40 77C17 74 19 53 24 43C37 49 47 61 40 77Z" />
-                  <path d="M49 69C67 48 87 58 97 61C82 74 66 77 49 69Z" />
-                  <path d="M66 48C48 40 53 20 62 10C73 20 78 34 66 48Z" />
-                  <path d="M78 40C99 20 116 26 128 29C115 42 95 48 78 40Z" />
-                  <path d="M105 25C110 7 130 2 147 6C138 22 122 30 105 25Z" />
-                  <path d="M24 91C10 86 5 74 7 65C23 69 31 79 24 91Z" />
-                </g>
-              </svg>
-              <time
-                dateTime={new Intl.DateTimeFormat("sv-SE", {
-                  year: "numeric",
-                  month: "2-digit",
-                  day: "2-digit",
-                }).format(new Date())}
-              >
-                {new Intl.DateTimeFormat("fa-IR", {
-                  weekday: "long",
-                  day: "numeric",
-                  month: "long",
-                  year: "numeric",
-                }).format(new Date())}
-              </time>
-            </section>
+            <HabitsWelcome message="هر عادت کوچک، تو را یک قدم به رشد نزدیک‌تر می‌کند." />
 
             <section className="intro" aria-labelledby="my-habits-title">
               <div className="intro-copy">
@@ -177,7 +142,7 @@ export function HabitsPage({
                 type="button"
                 onClick={() => {
                   setCreateError(null);
-                  setCreateNotice(null);
+                  setHabitNotice(null);
                   setCreateDialogOpen(true);
                 }}
               >
@@ -205,14 +170,6 @@ export function HabitsPage({
                 <Button variant="brand" type="button" onClick={reload}>
                   دریافت دوباره
                 </Button>
-              </div>
-            )}
-            {createNotice && (
-              <div role="status" className="page-notice">
-                <p>{createNotice}</p>
-                <button type="button" onClick={() => setCreateNotice(null)}>
-                  بستن
-                </button>
               </div>
             )}
             {hasData && <HabitCompletionFeedback feedback={recordFeedback} />}
@@ -267,6 +224,7 @@ export function HabitsPage({
                             }
                             busy={busyHabitId === habit.id}
                             recordDisabled={actionsDisabled}
+                            onRequestDelete={() => setHabitToDelete(habit)}
                             onToggleComplete={() => {
                               void toggleCompletion(habit);
                             }}
@@ -327,7 +285,25 @@ export function HabitsPage({
               onSubmit={saveNewHabit}
             />
           )}
+          {habitToDelete && (
+            <DeleteHabitDialog
+              habit={habitToDelete}
+              busy={busyHabitId === habitToDelete.id && !refreshing}
+              onDismiss={() => setHabitToDelete(null)}
+              onConfirm={async () => {
+                setHabitNotice(null);
+                const removed = await deleteHabit(habitToDelete.id);
+                setHabitToDelete(null);
+                if (removed) {
+                  setRecordFeedback(null);
+                  setHabitNotice({ message: "عادت با موفقیت حذف شد." });
+                }
+              }}
+            />
+          )}
+          <HabitsMobileNavigation />
         </div>
+        <NoticeToast notice={habitNotice} onDismiss={clearNotice} />
       </div>
     </MotionConfig>
   );

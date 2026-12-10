@@ -21,6 +21,7 @@ export interface CreateHabitInput {
   subtitle: string;
   polarity: HabitPolarity;
   startDate: string;
+  durationDays?: number;
   cadence: HabitCadence;
   streakMode: StreakMode;
   measurement: HabitMeasurement;
@@ -36,6 +37,7 @@ export interface CreateHabitFormValues {
   polarity: HabitPolarity;
   startDate: string;
   startDateConfirmed: boolean;
+  durationDays: string;
   goalType: CreateHabitGoalType;
   target: string;
   unit: string;

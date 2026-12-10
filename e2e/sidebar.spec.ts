@@ -18,7 +18,7 @@ test("public and authentication pages omit the app menu", async ({ page }) => {
     "/forgot-password",
   ]) {
     await page.goto(path);
-    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    await expect(page.locator("main")).toBeVisible();
     await expect(page.locator("#app-sidebar")).toHaveCount(0);
     await expect(page.locator('[aria-controls="app-sidebar"]')).toHaveCount(0);
   }

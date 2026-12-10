@@ -1,6 +1,41 @@
 import { test, expect, habit, TODAY } from "./fixtures/habits-api";
 
 test.describe("My Habits - core user flows", () => {
+  test("deletes a habit through the API after confirmation", async ({ page, habitsApi }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto("/my-habits");
+    const card = page.getByRole("article", { name: "مطالعه", exact: true });
+    const menu = card.getByRole("button", { name: "گزینه‌های عادت مطالعه" });
+    const dialog = page.getByRole("dialog", { name: "حذف عادت" });
+    async function openConfirmation() {
+      await menu.click();
+      await card.getByRole("button", { name: "حذف عادت" }).click();
+    }
+
+    await openConfirmation();
+    await dialog.getByRole("button", { name: "انصراف" }).click();
+    expect(habitsApi.mutations).toHaveLength(0);
+    await expect(card).toBeVisible();
+
+    await openConfirmation();
+    await dialog.getByRole("button", { name: "بله، حذف شود" }).click();
+    await expect(card).toHaveCount(0);
+    await expect(page.getByRole("button", { name: /امروز/ }).filter({ hasText: "۲" })).toBeVisible();
+    expect(habitsApi.mutations).toEqual([{ method: "DELETE", path: "/api/challenges/3/", body: null }]);
+  });
+
+  test("keeps the habit visible when the server refuses deletion", async ({ page, habitsApi }) => {
+    habitsApi.mutationFailure = 403;
+    await page.goto("/my-habits");
+    const card = page.getByRole("article", { name: "مطالعه", exact: true });
+    await card.getByRole("button", { name: "گزینه‌های عادت مطالعه" }).click();
+    await card.getByRole("button", { name: "حذف عادت" }).click();
+    await page.getByRole("dialog", { name: "حذف عادت" })
+      .getByRole("button", { name: "بله، حذف شود" }).click();
+    await expect(page.getByRole("alert")).toContainText("اجازهٔ حذف این عادت را نداری");
+    await expect(card).toBeVisible();
+  });
+
   test("loads authenticated habits, counts and server-confirmed metrics", async ({
     page,
     habitsApi,
