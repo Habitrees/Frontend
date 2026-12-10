@@ -38,7 +38,7 @@
   min-width: 0;
 }
 
-/* Lightweight app shell: no dashboard and no desktop sidebar. */
+/* My Habits page header. */
 .habits-page .topbar {
   height: 76px;
   display: flex;
@@ -86,7 +86,6 @@
   width: 26px;
   height: 26px;
 }
-.habits-page .tablet-nav,
 .habits-page .bottom-nav {
   display: none;
 }
@@ -348,6 +347,8 @@
   border-radius: 16px;
   background: var(--input-surface);
   box-shadow: 0 3px 10px color-mix(in srgb, var(--brand-dark) 4%, transparent);
+}
+.habits-page :is(.habit-card, .group-card) {
   transition: border-color 0.15s, background-color 0.15s;
 }
 :is(.habits-page, .group-habit-card) .habit-card:hover {
@@ -486,6 +487,32 @@
   display: block;
   width: 21px;
   height: 21px;
+}
+.habits-page .habit-card.has-open-menu {
+  z-index: 2;
+}
+.habits-page .habit-menu-panel {
+  position: absolute;
+  inset-inline-end: 0;
+  top: calc(100% + 4px);
+  width: max-content;
+  padding: 4px;
+  border: 1px solid var(--habits-border);
+  border-radius: 12px;
+  background: var(--input-surface);
+  box-shadow: 0 8px 22px var(--habits-menu-shadow);
+}
+.habits-page .habit-menu-panel button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding-inline: 12px;
+  border-radius: 8px;
+  color: var(--feedback-error);
+}
+.habits-page .habit-menu-panel button:hover:not(:disabled) {
+  background: var(--habits-soft);
 }
 
 /* A compact, non-modal celebration centered on the viewport. */
@@ -646,22 +673,6 @@
 }
 
 @media (max-width: 1080px) {
-  .habits-page .tablet-nav {
-    display: flex;
-    justify-content: flex-start;
-    gap: 22px;
-    padding: 12px 24px;
-  }
-  .habits-page .tablet-nav a,
-  .habits-page .tablet-nav span {
-    color: var(--habits-subtle-text);
-    font-size: 13px;
-    text-decoration: none;
-    font-weight: 700;
-  }
-  .habits-page .tablet-nav a.active {
-    color: var(--habits-primary);
-  }
   .habits-page .page-content {
     padding: 20px 24px 34px;
   }
@@ -732,9 +743,6 @@
   .habits-page .topbar {
     height: 64px;
     padding-inline: 16px;
-  }
-  .habits-page .tablet-nav {
-    display: none;
   }
   .habits-page .page-content {
     padding: 16px 16px 28px;
@@ -902,34 +910,6 @@
   :is(.habits-page, .group-habit-card) .habit-streak svg {
     width: 17px;
     height: 17px;
-  }
-  .habits-page .bottom-nav {
-    display: flex;
-    justify-content: space-around;
-    gap: 8px;
-    margin-top: 12px;
-    padding: 12px 12px 20px;
-    border-top: 1px solid var(--habits-border);
-    background: var(--input-surface);
-  }
-  .habits-page .bottom-nav a,
-  .habits-page .bottom-nav > span {
-    display: flex;
-    flex: 1;
-    min-width: 0;
-    flex-direction: column;
-    align-items: center;
-    gap: 4px;
-    text-decoration: none;
-    color: var(--habits-subtle-text);
-    font-size: 11px;
-  }
-  .habits-page .bottom-nav a.active {
-    color: var(--habits-primary);
-  }
-  .habits-page .bottom-nav img {
-    width: 22px;
-    height: 22px;
   }
   .habits-page .page-notice,
   .habits-page .list-footer {

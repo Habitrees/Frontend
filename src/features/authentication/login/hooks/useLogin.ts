@@ -2,6 +2,7 @@ import { useRef, useState } from "react";
 import type { FormEvent } from "react";
 import { useForm } from "react-hook-form";
 import { useNavigate } from "react-router-dom";
+import { setSessionUsername } from "../../../../shared/api/axios";
 import { normalizePhone } from "../../../../shared/utils/phone";
 import { authenticationService, LoginError } from "../services/login.service";
 import type {
@@ -40,6 +41,7 @@ export function useLogin(
           { mobile: normalizePhone(values.mobile), password: values.password },
           { rememberMe: values.rememberMe }
         );
+        setSessionUsername(result.user.username);
         setState({ status: "success", result });
         // Leave credentials in the form until navigation unmounts it,
         // so the browser password manager can recognize a successful login.

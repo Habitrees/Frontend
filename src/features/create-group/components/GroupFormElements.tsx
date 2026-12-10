@@ -1,0 +1,3 @@
+import { cloneElement, isValidElement, type ReactNode } from "react";
+
+export function Field({ id, label, error, children }: { id: string; label: string; error?: string; children: ReactNode }) { const control = isValidElement<{ "aria-describedby"?: string }>(children) ? cloneElement(children, { "aria-describedby": [children.props["aria-describedby"], error ? `${id}-error` : ""].filter(Boolean).join(" ") || undefined }) : children; return <div><label htmlFor={id} className="mb-1.5 block text-sm font-medium text-(--habits-ink)">{label}</label>{control}{error && <p id={`${id}-error`} role="alert" className="mt-1 text-sm text-(--feedback-error)">{error}</p>}</div>; }

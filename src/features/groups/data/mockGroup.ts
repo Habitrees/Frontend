@@ -1,4 +1,5 @@
 import type { HabitCardData } from '../../habits/services/habitsMapper';
+import type { GroupCardData } from './mockGroups';
 
 export interface GroupMember {
   id: number;
@@ -31,23 +32,23 @@ export const mockGroup = {
   },
 };
 
-export function groupHabitForToday(done: boolean): HabitCardData {
-  const challenge = mockGroup.sharedChallenge;
-  const completed = challenge.completed + Number(done);
+export function groupHabitForToday(group: GroupCardData, today: string): HabitCardData {
+  const done = group.checkedOn === today;
+  const completed = group.completed;
+  const isComplete = completed >= group.total;
   return {
-    id: 'group-reading', title: challenge.title, subtitle: challenge.goal,
-    polarity: 'positive', status: 'active', nextOccurrence: null,
+    id: group.id, title: group.habitTitle, subtitle: group.habitDescription,
+    goalPerOccurrence: null,
+    polarity: 'positive', status: isComplete ? 'completed' : 'active', nextOccurrence: null,
     today: {
-      timezone: 'Asia/Tehran', date: new Intl.DateTimeFormat('fa-IR-u-nu-latn', {
-        timeZone: 'Asia/Tehran', year: 'numeric', month: '2-digit', day: '2-digit',
-      }).format(new Date()), due: true, done, hasLog: done,
+      timezone: 'Asia/Tehran', date: today, due: true, done, hasLog: done,
     },
     stats: {
-      completed, total: challenge.total, percent: Math.round(100 * completed / challenge.total),
-      streak: challenge.streak + Number(done), best: 8, unit: 'day',
+      completed, total: group.total, percent: Math.round(100 * completed / group.total),
+      streak: group.streak, best: group.streak, unit: 'day',
     },
     plant: {
-      id: 1, species: 'orchid', nickname: '', show_in_garden: false, garden_selected_at: null,
+      id: 1, species: group.plant, nickname: '', show_in_garden: false, garden_selected_at: null,
       stage: { stage_index: 3, stage_code: 'small_plant' },
     },
   };

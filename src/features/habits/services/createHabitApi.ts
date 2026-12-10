@@ -16,7 +16,7 @@ export interface CreateHabitRequest {
   description: string;
   habit_kind: HabitPolarity;
   start_date: string;
-  duration_days: null;
+  duration_days: number | null;
   goal_type: 'time' | 'count' | 'binary';
   target_value: string | null;
   unit: string;
@@ -143,7 +143,7 @@ export function toCreateHabitRequest(
     // Send Jalali date to backend
     start_date: toJalaliDate(input.startDate),
 
-    duration_days: null,
+    duration_days: input.durationDays ?? null,
 
     goal_type: goalType,
 

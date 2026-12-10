@@ -92,6 +92,9 @@ test.describe("Authentication responsive layouts", () => {
       async function assertLayout(label: string) {
         await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
 
+        await expect(page.locator("#app-sidebar")).toHaveCount(0);
+        await expect(page.locator('[aria-controls="app-sidebar"]')).toHaveCount(0);
+
         const hasNoHorizontalOverflow = await page.evaluate(
           () => document.documentElement.scrollWidth <= window.innerWidth
         );

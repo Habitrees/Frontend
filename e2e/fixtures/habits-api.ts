@@ -38,6 +38,7 @@ interface Renewal { csrf: string | undefined; method: string }
 
 interface HabitsApi {
   habits: ChallengeDto[];
+  createdHabit: ChallengeDto | null;
   queries: Query[];
   mutations: Mutation[];
   renewals: Renewal[];
@@ -58,6 +59,7 @@ export const test = base.extend<{ habitsApi: HabitsApi }>({
     await page.emulateMedia({ reducedMotion: 'reduce' });
     const api: HabitsApi = {
       habits: structuredClone([study, sport, soda, walking, finished]), queries: [], mutations: [], renewals: [], authorizedReads: 0,
+      createdHabit: null,
       listFailure: null, mutationFailure: null, refreshStatus: 200, tokenRejected: false,
     };
     const unexpected: string[] = [];
@@ -100,6 +102,22 @@ export const test = base.extend<{ habitsApi: HabitsApi }>({
           return b.id - a.id;
         });
         return json(route, 200, { counts: { all: all.length, today: today.length, completed: completed.length }, results });
+      }
+      if (path === '/api/challenges/' && method === 'POST' && api.createdHabit) {
+        if (request.headers().authorization !== `Bearer ${ACCESS}` || api.tokenRejected) return json(route, 401, { detail: 'Unauthorized' });
+        api.mutations.push({ method, path, body: request.postDataJSON() });
+        api.habits.push(api.createdHabit);
+        return json(route, 201, api.createdHabit);
+      }
+      const challenge = /^\/api\/challenges\/(\d+)\/$/.exec(path);
+      if (challenge && method === 'DELETE') {
+        api.mutations.push({ method, path, body: null });
+        if (request.headers().authorization !== `Bearer ${ACCESS}` || api.tokenRejected) return json(route, 401, { detail: 'Unauthorized' });
+        if (api.mutationFailure) return json(route, api.mutationFailure, { detail: 'Mutation rejected' });
+        const id = Number(challenge[1]);
+        if (!api.habits.some(entry => entry.id === id)) return json(route, 404, { detail: 'Habit not found' });
+        api.habits = api.habits.filter(entry => entry.id !== id);
+        return route.fulfill({ status: 204 });
       }
       const log = /^\/api\/challenges\/(\d+)\/logs\/([^/]+)\/$/.exec(path);
       if (log && ['PUT', 'DELETE'].includes(method)) {

@@ -1,6 +1,13 @@
 import { CalendarDays, Layers, CircleCheck } from 'lucide-react';
-import { HabitSortDropdown } from './HabitSortDropdown';
+import { SortDropdown } from './SortDropdown';
 import type { HabitSort, HabitStatusFilter } from '../utils/habitFilters';
+
+const sortOptions = [
+  { value: 'newest', label: 'جدیدترین' },
+  { value: 'oldest', label: 'قدیمی‌ترین' },
+  { value: 'progress', label: 'بیشترین پیشرفت' },
+  { value: 'streak', label: 'بیشترین استمرار' },
+] as const;
 
 interface HabitFiltersProps {
   sort: HabitSort;
@@ -26,6 +33,6 @@ export function HabitFilters({ sort, status, counts, onSortChange, onStatusChang
         <span>{label}</span><span className="tab-count">{counts ? counts[value].toLocaleString('fa-IR') : '—'}</span>
       </button>)}
     </div>
-    <div className="habit-sort-row"><HabitSortDropdown value={sort} onChange={onSortChange} /></div>
+    <div className="habit-sort-row"><SortDropdown options={sortOptions} value={sort} onChange={onSortChange} /></div>
   </div>;
 }

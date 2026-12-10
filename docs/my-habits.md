@@ -52,6 +52,7 @@ All runtime habit data comes from Django; there is no mock fallback. API respons
 | Method | Endpoint | Purpose |
 | --- | --- | --- |
 | GET | `/api/challenges/` | Retrieve habits and filter counts using `filter` and `ordering` query parameters. |
+| DELETE | `/api/challenges/{id}/` | Delete a habit after confirmation. Returns 204; the frontend then refreshes the habit list and counts. |
 | PUT | `/api/challenges/{id}/logs/{day}/` | Record a scheduled occurrence with an empty JSON object (`{}`). |
 | DELETE | `/api/challenges/{id}/logs/{day}/` | Undo a recorded occurrence; returns the updated habit, not a deleted habit. |
 | GET | `/api/auth/csrf/` | Obtain the CSRF token for session renewal. |

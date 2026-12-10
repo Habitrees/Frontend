@@ -7,4 +7,5 @@ export interface HabitsListRepository {
   getHabits(query: HabitsQuery, signal?: AbortSignal): Promise<HabitsListResult>;
   recordToday(habitId: string, localDate: string): Promise<HabitCardData>;
   undoToday(habitId: string, localDate: string): Promise<HabitCardData>;
+  deleteHabit(habitId: string): Promise<void>;
 }

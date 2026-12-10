@@ -1,7 +1,8 @@
 import { createBrowserRouter } from "react-router-dom";
-import App from "../App";
-import GroupDetailsPage, { GroupsIndexPage } from "../features/groups/GroupDetailsPage";
-import GardenPage from "../features/garden/GardenPage";
+
+import LandingPage from "../features/landing/LandingPage";
+import AboutPage from "../features/landing/pages/AboutPage";
+import FAQPage from "../features/landing/pages/FAQPage";
 
 import LoginPage from "../features/authentication/login/LoginPage";
 
@@ -16,16 +17,22 @@ import RegisterDetailsPage from "../features/authentication/register/RegisterDet
 import { RegistrationProvider } from "../features/authentication/register/components/RegistrationProvider";
 import { PasswordRecoveryProvider } from "../features/authentication/recovery/components/PasswordRecoveryProvider";
 
+import { SidebarLayout } from "./layout/SidebarLayout";
+import GardenPage from "../features/garden/GardenPage";
+import GroupDetailsPage from "../features/groups/GroupDetailsPage";
 import { myHabitsRoute } from "../features/habits/routes";
+import { createGroupRoute } from "../features/create-group/routes";
+import { GroupsPage } from "../features/groups/GroupsPage";
 
 export const router = createBrowserRouter([
-  // Home
-  { path: "/", element: <App /> },
+  // Public Landing Pages
+  { path: "/", element: <LandingPage /> },
+  { path: "/about", element: <AboutPage /> },
+  { path: "/faq", element: <FAQPage /> },
 
-  // Login
+  // Authentication
   { path: "/login", element: <LoginPage /> },
 
-  // Registration
   {
     element: <RegistrationProvider />,
     children: [
@@ -34,12 +41,8 @@ export const router = createBrowserRouter([
       { path: "/register/details", element: <RegisterDetailsPage /> },
     ],
   },
-  {
-    path: "/garden",
-    element: <GardenPage />,
-  },
 
-  // Password recovery
+  // Password Recovery
   {
     element: <PasswordRecoveryProvider />,
     children: [
@@ -48,10 +51,16 @@ export const router = createBrowserRouter([
       { path: "/reset-password", element: <ResetPasswordPage /> },
     ],
   },
-
-  { path: "/groups", element: <GroupsIndexPage /> },
-  { path: "/groups/:groupId", element: <GroupDetailsPage /> },
-
-  // My Habits
-  myHabitsRoute,
+  // Main Features with Sidebar
+  {
+    element: <SidebarLayout />,
+    children: [
+      { path: "/garden", element: <GardenPage /> },
+      { path: "/groups", element: <GroupsPage /> },
+      { path: "/groups/:groupId", element: <GroupDetailsPage /> },
+      // My Habits
+      myHabitsRoute,
+      createGroupRoute,
+    ],
+  },
 ]);
