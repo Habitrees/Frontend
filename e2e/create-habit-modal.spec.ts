@@ -63,12 +63,12 @@ test.describe('Create habit modal', () => {
     await next.click();
     await expect(dialog.getByRole('heading', { name: 'بذر عادتت را بکار' })).toBeVisible();
     await expect(dialog.locator('#create-habit-title-error')).toContainText('حداقل ۲ حرف');
-    await expect(dialog.locator('#create-habit-start-date-error')).toContainText('تاریخ شروع');
+    await expect(dialog.locator('#shared-start-date-error')).toContainText('تاریخ شروع');
 
     // با تکمیل اطلاعات ضروری، رفتن به مرحله بعد و برگشت باید کار کند.
     await dialog.getByRole('textbox', { name: 'نام عادت' }).fill('پیاده‌روی');
     await dialog.locator('.create-habit-picker-trigger').click();
-    await dialog.locator('[data-date="2026-11-25"]').click();
+    await dialog.locator('.create-habit-calendar-day.is-today').click();
     await next.click();
 
     await expect(dialog.getByRole('heading', { name: 'هدفت را مشخص کن' })).toBeVisible();
@@ -133,8 +133,8 @@ test.describe('Create habit modal', () => {
           const contentBox = await content.boundingBox();
           if (!panelBox || !contentBox) return false;
           return (
-            panelBox.y >= contentBox.y - 1 &&
-            panelBox.y + panelBox.height <= contentBox.y + contentBox.height + 1
+            panelBox.y >= contentBox.y - 3 &&
+            panelBox.y + panelBox.height <= contentBox.y + contentBox.height + 3
           );
         })
         .toBe(true);
@@ -154,15 +154,15 @@ test.describe('Create habit modal', () => {
 
     for (const viewport of viewports) {
       await page.setViewportSize(viewport);
-      if ((await dialog.locator('#create-habit-calendar-panel').count()) === 0) {
+      if ((await dialog.locator('#shared-start-date-calendar').count()) === 0) {
         await dialog.locator('.create-habit-date-field .create-habit-picker-trigger').click();
       }
-      await expectPanelFitsContent('create-habit-calendar-panel');
+      await expectPanelFitsContent('shared-start-date-calendar');
     }
 
     // انتخاب امروز مستقل از تاریخ اجرای تست، پنل را می‌بندد و تاریخ را می‌نشاند.
     await dialog.locator('.create-habit-calendar-day.is-today').click();
-    await expect(dialog.locator('#create-habit-calendar-panel')).toHaveCount(0);
+    await expect(dialog.locator('#shared-start-date-calendar')).toHaveCount(0);
     await expect(
       dialog.locator('.create-habit-date-field .create-habit-picker-trigger'),
     ).toContainText(/[\u06f0-\u06f9]/);

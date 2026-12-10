@@ -1,10 +1,7 @@
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import {
   AlertCircle,
   Bell,
-  CalendarDays,
-  ChevronLeft,
-  ChevronRight,
   Clock3,
   Sprout,
 } from "lucide-react";
@@ -41,29 +38,11 @@ const cadenceLabels: Record<HabitCadence, string> = {
   monthly: "ماهانه",
 };
 
-const weekdays = [
-  { label: "ش", name: "شنبه", value: 6 },
-  { label: "ی", name: "یکشنبه", value: 0 },
-  { label: "د", name: "دوشنبه", value: 1 },
-  { label: "س", name: "سه‌شنبه", value: 2 },
-  { label: "چ", name: "چهارشنبه", value: 3 },
-  { label: "پ", name: "پنجشنبه", value: 4 },
-  { label: "ج", name: "جمعه", value: 5 },
-];
-
 const persianDateFormatter = new Intl.DateTimeFormat("fa-IR-u-ca-persian", {
   day: "numeric",
   month: "long",
   year: "numeric",
 });
-const persianMonthFormatter = new Intl.DateTimeFormat("fa-IR-u-ca-persian", {
-  month: "long",
-  year: "numeric",
-});
-const persianPartsFormatter = new Intl.DateTimeFormat(
-  "en-US-u-ca-persian-nu-latn",
-  { year: "numeric", month: "numeric", day: "numeric" },
-);
 const persianDigits = new Intl.NumberFormat("fa-IR", { useGrouping: false });
 
 function persianDate(value: string): string {
@@ -86,59 +65,6 @@ function parseDateKey(value: string): Date | null {
   )
     return null;
   return date;
-}
-
-function dateKey(date: Date): string {
-  const year = date.getFullYear();
-  const month = String(date.getMonth() + 1).padStart(2, "0");
-  const day = String(date.getDate()).padStart(2, "0");
-  return `${year}-${month}-${day}`;
-}
-
-function addDays(date: Date, amount: number): Date {
-  return new Date(
-    date.getFullYear(),
-    date.getMonth(),
-    date.getDate() + amount,
-    12,
-  );
-}
-
-function getPersianParts(date: Date): {
-  year: number;
-  month: number;
-  day: number;
-} {
-  const parts = persianPartsFormatter.formatToParts(date);
-  return {
-    year: Number(parts.find((part) => part.type === "year")?.value),
-    month: Number(parts.find((part) => part.type === "month")?.value),
-    day: Number(parts.find((part) => part.type === "day")?.value),
-  };
-}
-
-function getPersianMonthStart(year: number, month: number): Date {
-  const normalizedYear = year + Math.floor((month - 1) / 12);
-  const normalizedMonth = ((((month - 1) % 12) + 12) % 12) + 1;
-  const offset =
-    normalizedMonth <= 6
-      ? (normalizedMonth - 1) * 31
-      : 186 + (normalizedMonth - 7) * 30;
-  const estimate = new Date(normalizedYear + 621, 2, 20 + offset, 12);
-
-  for (let distance = -12; distance <= 12; distance += 1) {
-    const candidate = addDays(estimate, distance);
-    const parts = getPersianParts(candidate);
-    if (
-      parts.year === normalizedYear &&
-      parts.month === normalizedMonth &&
-      parts.day === 1
-    ) {
-      return candidate;
-    }
-  }
-
-  return estimate;
 }
 
 function formatTime(value: string): string {
@@ -224,179 +150,6 @@ function useInlinePickerScroll(open: boolean) {
   }, [open]);
 
   return panelRef;
-}
-
-function PersianCalendarPicker({
-  value,
-  confirmed,
-  error,
-  onChange,
-}: {
-  value: string;
-  confirmed: boolean;
-  error?: string;
-  onChange: (value: string) => void;
-}) {
-  const selectedDate = parseDateKey(value) ?? new Date();
-  const selectedParts = getPersianParts(selectedDate);
-  const [open, setOpen] = useState(false);
-  const panelRef = useInlinePickerScroll(open);
-  const [view, setView] = useState({
-    year: selectedParts.year,
-    month: selectedParts.month,
-  });
-
-  const monthStart = useMemo(
-    () => getPersianMonthStart(view.year, view.month),
-    [view.year, view.month],
-  );
-  const nextMonthStart = useMemo(
-    () => getPersianMonthStart(view.year, view.month + 1),
-    [view.year, view.month],
-  );
-  const monthLength = Math.round(
-    (nextMonthStart.getTime() - monthStart.getTime()) / 86_400_000,
-  );
-  const firstWeekdayOffset = (monthStart.getDay() + 1) % 7;
-  const cellCount = Math.ceil((firstWeekdayOffset + monthLength) / 7) * 7;
-  const todayKey = dateKey(new Date());
-  const monthTitle = persianMonthFormatter.format(monthStart);
-  const cells = Array.from({ length: cellCount }, (_, index) => {
-    const day = index - firstWeekdayOffset + 1;
-    if (day < 1 || day > monthLength) return null;
-    const date = addDays(monthStart, day - 1);
-    return { day, key: dateKey(date) };
-  });
-
-  const moveMonth = (amount: number) => {
-    let year = view.year;
-    let month = view.month + amount;
-    if (month < 1) {
-      month = 12;
-      year -= 1;
-    }
-    if (month > 12) {
-      month = 1;
-      year += 1;
-    }
-    setView({ year, month });
-  };
-
-  const chooseDate = (key: string) => {
-    if (key < todayKey) return;
-    onChange(key);
-    setOpen(false);
-  };
-
-  const toggleCalendar = () => {
-    if (open) {
-      setOpen(false);
-      return;
-    }
-
-    // Reopening always starts at the month of the current value.
-    setView({ year: selectedParts.year, month: selectedParts.month });
-    setOpen(true);
-  };
-
-  return (
-    <div className="create-habit-date-field">
-      <span className="create-habit-field-label">تاریخ شروع</span>
-      <button
-        type="button"
-        className={`create-habit-picker-trigger${error ? " has-error" : ""}`}
-        onClick={toggleCalendar}
-        aria-expanded={open}
-        aria-controls="create-habit-calendar-panel"
-        aria-invalid={Boolean(error)}
-        aria-describedby={error ? "create-habit-start-date-error" : undefined}
-      >
-        <span className={confirmed ? "" : "is-placeholder"}>
-          {confirmed ? persianDate(value) : "تاریخ شروع را انتخاب کن"}
-        </span>
-        <CalendarDays size={17} aria-hidden="true" />
-      </button>
-
-      {error && (
-        <FieldError id="create-habit-start-date-error">{error}</FieldError>
-      )}
-      {!error && !confirmed && (
-        <FieldHint>روز شروع عادتت را از تقویم انتخاب کن.</FieldHint>
-      )}
-
-      {open && (
-        <section
-          ref={panelRef}
-          id="create-habit-calendar-panel"
-          className="create-habit-calendar-panel"
-          aria-label="تقویم انتخاب تاریخ"
-          dir="rtl"
-          onKeyDown={(event) => {
-            if (event.key !== "Escape") return;
-            event.stopPropagation();
-            setOpen(false);
-          }}
-        >
-          <div className="create-habit-calendar-header">
-            <button
-              type="button"
-              onClick={() => moveMonth(-1)}
-              aria-label="ماه قبل"
-            >
-              <ChevronRight size={18} />
-            </button>
-            <strong>{monthTitle}</strong>
-            <button
-              type="button"
-              onClick={() => moveMonth(1)}
-              aria-label="ماه بعد"
-            >
-              <ChevronLeft size={18} />
-            </button>
-          </div>
-          <div className="create-habit-calendar-body">
-            <div
-              className="create-habit-calendar-grid create-habit-calendar-weekdays"
-              aria-hidden="true"
-            >
-              {weekdays.map((day) => (
-                <span key={day.value}>{day.label}</span>
-              ))}
-            </div>
-            <div className="create-habit-calendar-grid">
-              {cells.map((cell, index) =>
-                cell ? (
-                  <button
-                    key={cell.key}
-                    type="button"
-                    data-date={cell.key}
-                    aria-label={`${persianDigits.format(cell.day)} ${monthTitle}`}
-                    aria-pressed={confirmed && cell.key === value}
-                    disabled={cell.key < todayKey}
-                    className={`create-habit-calendar-day${confirmed && cell.key === value ? " is-selected" : ""}${cell.key === todayKey ? " is-today" : ""}`}
-                    onClick={() => chooseDate(cell.key)}
-                  >
-                    {persianDigits.format(cell.day)}
-                  </button>
-                ) : (
-                  <span
-                    key={`empty-${index}`}
-                    className="create-habit-calendar-empty"
-                  />
-                ),
-              )}
-            </div>
-          </div>
-          <div className="create-habit-calendar-footer">
-            <span>شروع عادت از روز انتخاب‌شده</span>
-            <button type="button" onClick={() => chooseDate(todayKey)}>
-              امروز
-            </button>
-          </div>
-        </section>
-      )}
-    </div>
-  );
 }
 
 function TimePicker({

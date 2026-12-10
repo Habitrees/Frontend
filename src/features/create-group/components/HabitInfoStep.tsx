@@ -4,8 +4,6 @@ import { Input } from "../../../shared/components/Input";
 import { PersianDatePicker } from "../../../shared/components/PersianDatePicker";
 import type { GroupFieldErrors, GroupFormValues } from "../types/createGroup.types";
 
-const persianNumber = new Intl.NumberFormat("fa-IR", { useGrouping: false });
-
 interface Props { values: GroupFormValues; errors: GroupFieldErrors; onChange: <K extends keyof GroupFormValues>(field: K, value: GroupFormValues[K]) => void }
 export function HabitInfoStep({ values, errors, onChange }: Props) {
   return <section className="space-y-3" aria-labelledby="step-title">

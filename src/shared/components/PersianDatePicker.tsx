@@ -47,15 +47,27 @@ export function PersianDatePicker({
     const panel = panelRef.current;
     const scroller = panel.closest<HTMLElement>(".create-habit-content, .overflow-y-auto");
     if (!scroller) return;
-    const frame = requestAnimationFrame(() => {
+
+    const alignPanel = (smooth: boolean) => {
       const panelRect = panel.getBoundingClientRect();
       const scrollRect = scroller.getBoundingClientRect();
-      const bottomOverflow = panelRect.bottom - scrollRect.bottom + 10;
-      const topOverflow = scrollRect.top - panelRect.top + 10;
+      const bottomOverflow = panelRect.bottom - scrollRect.bottom;
+      const topOverflow = scrollRect.top - panelRect.top;
       const delta = bottomOverflow > 0 ? bottomOverflow : topOverflow > 0 ? -topOverflow : 0;
-      if (delta) scroller.scrollTo({ top: scroller.scrollTop + delta, behavior: "smooth" });
-    });
-    return () => cancelAnimationFrame(frame);
+      if (delta) scroller.scrollTo({ top: scroller.scrollTop + delta, behavior: smooth ? "smooth" : "auto" });
+    };
+
+    const frame = requestAnimationFrame(() => alignPanel(true));
+    const handleResize = () => alignPanel(false);
+    const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(handleResize);
+    observer?.observe(panel);
+    observer?.observe(scroller);
+    window.addEventListener("resize", handleResize);
+    return () => {
+      cancelAnimationFrame(frame);
+      observer?.disconnect();
+      window.removeEventListener("resize", handleResize);
+    };
   }, [open, month]);
 
   const moveMonth = (delta: number) => {
