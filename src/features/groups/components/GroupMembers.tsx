@@ -35,17 +35,14 @@ function inviteError(error: unknown): string {
   return 'دریافت لینک دعوت انجام نشد. دوباره تلاش کن.';
 }
 
-export function GroupMembers({ group }: { group: GroupDto }) {
-  const [query, setQuery] = useState('');
-  const [page, setPage] = useState(0);
+function GroupInvitePanel({ groupId }: { groupId: number }) {
   const [inviteUrl, setInviteUrl] = useState<string | null>(null);
-  const [inviteLoading, setInviteLoading] = useState(group.can_edit);
+  const [inviteLoading, setInviteLoading] = useState(true);
   const [feedback, setFeedback] = useState('');
 
   useEffect(() => {
-    if (!group.can_edit) return;
     let active = true;
-    void getGroupInviteLink(group.id).then((invite) => {
+    void getGroupInviteLink(groupId).then((invite) => {
       if (!active) return;
       setInviteUrl(invite ? resolveInviteUrl(invite.share_path) : null);
       setFeedback('');
@@ -56,20 +53,13 @@ export function GroupMembers({ group }: { group: GroupDto }) {
       if (active) setInviteLoading(false);
     });
     return () => { active = false; };
-  }, [group.can_edit, group.id]);
-
-  const search = normalize(query).replace(/^@/, '');
-  const filtered = useMemo(() => group.members.filter(({ user }) =>
-    normalize(user.full_name).includes(search) || normalize(user.username).includes(search),
-  ), [group.members, search]);
-  const first = page * pageSize;
-  const visible = filtered.slice(first, first + pageSize);
+  }, [groupId]);
 
   async function createInvite() {
     setInviteLoading(true);
     setFeedback('');
     try {
-      const invite = await createGroupInviteLink(group.id);
+      const invite = await createGroupInviteLink(groupId);
       setInviteUrl(resolveInviteUrl(invite.share_path));
       setFeedback('لینک دعوت از سرور دریافت شد.');
     } catch (error) {
@@ -90,22 +80,38 @@ export function GroupMembers({ group }: { group: GroupDto }) {
   }
 
   return (
+    <section className="group-panel" aria-labelledby="group-invite-heading">
+      <h2 id="group-invite-heading">دوست‌هایت را همراه کن</h2>
+      <p className="group-muted">لینک دعوت خصوصی را فقط برای کسانی بفرست که می‌شناسی.</p>
+      <Input compact id="group-invite" label="لینک دعوت" dir="ltr" value={inviteUrl ?? ''} readOnly />
+      <div className="group-actions">
+        <Button variant="secondary" className="group-secondary" disabled={inviteLoading} onClick={() => void createInvite()}>
+          <RefreshCw size={16} aria-hidden="true" /> {inviteUrl ? 'ساخت لینک تازه' : 'ساخت لینک دعوت'}
+        </Button>
+        <Button className="group-primary" disabled={!inviteUrl || inviteLoading} onClick={() => void copyInvite()}>
+          <Copy size={16} aria-hidden="true" /> کپی لینک
+        </Button>
+      </div>
+      {feedback && <p role="status" className="group-muted">{feedback}</p>}
+    </section>
+  );
+}
+
+export function GroupMembers({ group }: { group: GroupDto }) {
+  const [query, setQuery] = useState('');
+  const [page, setPage] = useState(0);
+
+  const search = normalize(query).replace(/^@/, '');
+  const filtered = useMemo(() => group.members.filter(({ user }) =>
+    normalize(user.full_name).includes(search) || normalize(user.username).includes(search),
+  ), [group.members, search]);
+  const first = page * pageSize;
+  const visible = filtered.slice(first, first + pageSize);
+
+  return (
     <div className="space-y-3">
-      {group.can_edit && (
-        <section className="group-panel" aria-labelledby="group-invite-heading">
-          <h2 id="group-invite-heading">دوست‌هایت را همراه کن</h2>
-          <p className="group-muted">لینک دعوت خصوصی را فقط برای کسانی بفرست که می‌شناسی.</p>
-          <Input compact id="group-invite" label="لینک دعوت" dir="ltr" value={inviteUrl ?? ''} readOnly />
-          <div className="group-actions">
-            <Button variant="secondary" className="group-secondary" disabled={inviteLoading} onClick={() => void createInvite()}>
-              <RefreshCw size={16} aria-hidden="true" /> {inviteUrl ? 'ساخت لینک تازه' : 'ساخت لینک دعوت'}
-            </Button>
-            <Button className="group-primary" disabled={!inviteUrl || inviteLoading} onClick={() => void copyInvite()}>
-              <Copy size={16} aria-hidden="true" /> کپی لینک
-            </Button>
-          </div>
-          {feedback && <p role="status" className="group-muted">{feedback}</p>}
-        </section>
+      {group.visibility === 'private' && group.can_edit && (
+        <GroupInvitePanel key={group.id} groupId={group.id} />
       )}
 
       <section className="group-panel" aria-labelledby="group-member-heading">
