@@ -21,7 +21,7 @@ export default function GardenPage() {
 
   const garden = useGarden();
 
-  // باز و بسته کردن منوی انتخاب عادت‌ها
+  
   function handlePickerOpenChange(open: boolean) {
     if (open) {
       void garden.loadHabits();
@@ -152,7 +152,7 @@ export default function GardenPage() {
             </div>
 
             {/* Plants Grid */}
-            <div className="grid grid-cols-5 gap-4 [direction:ltr] max-[1100px]:grid-cols-3 max-[1100px]:gap-y-6 max-[700px]:grid-cols-2 max-[700px]:gap-x-[10px] max-[700px]:gap-y-5 max-[370px]:grid-cols-1">
+            <div className="grid grid-cols-5 gap-4 [direction:rtl] max-[1100px]:grid-cols-3 max-[1100px]:gap-y-6 max-[700px]:grid-cols-2 max-[700px]:gap-x-[10px] max-[700px]:gap-y-5 max-[370px]:grid-cols-1">
               {garden.filteredHabits.map((habit) => (
                 <PlantCard
                   key={habit.id}
