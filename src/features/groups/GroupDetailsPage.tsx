@@ -1,9 +1,10 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import axios from "axios";
 import { ArrowRight, BookOpen, MessageCircle, Users } from "lucide-react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
 
 import { SidebarToggle } from "../../app/layout/SidebarToggle";
+import { getSessionUsername, subscribeToSession } from "../../shared/api/axios";
 import logoSprout from "../../assets/73806.svg";
 
 import { HabitCard } from "../habits/components/HabitCard";
@@ -12,7 +13,6 @@ import "../habits/habits.css";
 
 import { GroupChat } from "./components/GroupChat";
 import { GroupMembers } from "./components/GroupMembers";
-import { mockGroup } from "./data/mockGroup";
 import {
   getGroup,
   groupHabit,
@@ -47,7 +47,7 @@ function errorMessage(error: unknown): string {
   return "دریافت اطلاعات گروه با خطا مواجه شد.";
 }
 
-function GroupHeader() {
+function GroupHeader({ name }: { name: string }) {
   return (
     <header className="group-header">
       <Link
@@ -66,9 +66,9 @@ function GroupHeader() {
         <span
           className="group-avatar"
           role="img"
-          aria-label={mockGroup.currentUser}
+          aria-label={name}
         >
-          {mockGroup.currentUser[0]}
+          {name[0]}
         </span>
       </div>
     </header>
@@ -194,10 +194,20 @@ function GroupDetails({ numericGroupId }: { numericGroupId: number }) {
   }
 
   const detailsPath = group ? `/groups/${group.id}` : "/groups";
+  const sessionUsername = useSyncExternalStore(subscribeToSession, getSessionUsername);
+  const normalizedSessionUsername = sessionUsername?.trim().toLowerCase();
+  const currentUserId =
+    group && normalizedSessionUsername
+      ? group.members.find(
+          (member) =>
+            member.user.username.trim().toLowerCase() ===
+            normalizedSessionUsername
+        )?.user.id ?? null
+      : null;
 
   return (
     <div className="group-details" dir="rtl" lang="fa">
-      <GroupHeader />
+      <GroupHeader name={sessionUsername || "کاربر"} />
 
       <main className="group-content">
         <Link to="/groups" className="group-back">
@@ -272,12 +282,14 @@ function GroupDetails({ numericGroupId }: { numericGroupId: number }) {
               </Link>
             </nav>
 
-            <div hidden={isChat}>
-              <GroupMembers group={group} />
-            </div>
+            {!isChat && <GroupMembers group={group} />}
 
             <div hidden={!isChat}>
-              <GroupChat active={isChat} />
+              <GroupChat
+                active={isChat}
+                groupId={group.id}
+                currentUserId={currentUserId}
+              />
             </div>
           </>
         )}
