@@ -38,7 +38,7 @@ export function groupHabitForToday(group: GroupCardData, today: string): HabitCa
   const isComplete = completed >= group.total;
   return {
     id: group.id, title: group.habitTitle, subtitle: group.habitDescription,
-    goalPerOccurrence: null,
+    goalPerOccurrence: null, scheduleLabel: null,
     polarity: 'positive', status: isComplete ? 'completed' : 'active', nextOccurrence: null,
     today: {
       timezone: 'Asia/Tehran', date: today, due: true, done, hasLog: done,

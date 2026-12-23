@@ -1,9 +1,10 @@
 import { useRef, useState } from "react";
-import { CalendarDays, Flame, Sprout, Trash2 } from "lucide-react";
+import { CalendarDays, Flame, Trash2 } from "lucide-react";
 import { motion, useIsPresent } from "motion/react";
 import { HabitCheckButton, HabitProgress } from "../../../shared/components/habit-progress/HabitProgress";
 import type { HabitCardData } from "../services/habitsMapper";
 import { PlantIllustration } from "./PlantIllustration";
+import { HabitCardHint } from "./HabitCardHint";
 import { decorativeAssets } from "./habitAssets";
 
 const fa = (value: number) => value.toLocaleString("fa-IR");
@@ -29,7 +30,6 @@ function UpcomingLabel({ habit }: { habit: HabitCardData }) {
     );
   return (
     <span className="habit-check-unavailable flex flex-col items-center gap-1">
-      {habit.status === "upcoming" && <span>هنوز شروع نشده</span>}
       <span className="habit-upcoming">
         <CalendarDays size={13} aria-hidden="true" />
         <span>
@@ -75,7 +75,9 @@ export function HabitCard({
   const stage =
     stages[habit.plant.stage.stage_code] ??
     `مرحله ${fa(habit.plant.stage.stage_index)}`;
-  const plantLabel = `${plant}، ${stage}`;
+  const nickname = habit.plant.nickname.trim();
+  const plantLabel = `${nickname && nickname !== plant ? `${nickname} · ` : ""}${plant}، ${stage}`;
+  const description = habit.subtitle?.trim();
   const canChange =
     habit.today.due &&
     (habit.status === "active" ||
@@ -101,24 +103,18 @@ export function HabitCard({
       aria-busy={busy}
     >
       <div className="habit-identity">
-        {scope === "group" ? (
-          <span className="grid h-[46px] w-[42px] shrink-0 place-items-center rounded-xl bg-sage-soft">
-            <PlantIllustration type={habit.plant.species} width={32} height={32} />
-          </span>
-        ) : (
-          <span className="habit-plant habit-plant-placeholder" role="img" aria-label={plantLabel} title={plantLabel}>
-            <Sprout aria-hidden="true" />
-          </span>
-        )}
+        <HabitCardHint className="habit-plant" label="اطلاعات گیاه" content={plantLabel}>
+          <PlantIllustration type={habit.plant.species} />
+        </HabitCardHint>
         <div className="habit-identity-copy">
-          <Heading>{habit.title}</Heading>
-          {habit.subtitle && <span className="habit-description">{habit.subtitle}</span>}
-          {habit.goalPerOccurrence && <span className="habit-description">هدف هر نوبت: {habit.goalPerOccurrence}</span>}
-          {scope === "personal" && (
-            <>
-              <span className="habit-scope">عادت شخصی</span>
-              <span className="habit-description">{plantLabel}</span>
-            </>
+          {description ? (
+            <HabitCardHint heading={Heading} content={description}>{habit.title}</HabitCardHint>
+          ) : <Heading>{habit.title}</Heading>}
+          {habit.goalPerOccurrence && (
+            <span className="habit-description">هدف هر نوبت: {habit.goalPerOccurrence}</span>
+          )}
+          {habit.scheduleLabel && (
+            <span className="habit-description">{habit.scheduleLabel}</span>
           )}
         </div>
       </div>

@@ -348,7 +348,8 @@
   background: var(--input-surface);
   box-shadow: 0 3px 10px color-mix(in srgb, var(--brand-dark) 4%, transparent);
 }
-.habits-page :is(.habit-card, .group-card) {
+:is(.habits-page, .group-habit-card) .habit-card,
+.habits-page .group-card {
   transition: border-color 0.15s, background-color 0.15s;
 }
 :is(.habits-page, .group-habit-card) .habit-card:hover {
@@ -415,18 +416,19 @@
   background: color-mix(in srgb, var(--sage) 15%, var(--input-surface));
   color: color-mix(in srgb, var(--sage) 48%, var(--habits-ink));
 }
-.habits-page .habit-upcoming {
+:is(.habits-page, .group-habit-card) .habit-upcoming {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
+  max-width: 100%;
   gap: 4px;
-  align-self: flex-start;
-  margin-top: 3px;
   font-size: 11px;
   color: var(--habits-primary);
   font-weight: 600;
   line-height: 1.55;
 }
-.habits-page .habit-upcoming svg {
+
+:is(.habits-page, .group-habit-card) .habit-upcoming svg {
   flex-shrink: 0;
 }
 
@@ -822,16 +824,16 @@
     width: 150px;
     align-self: flex-end;
   }
-  /* Keep the main action and overflow menu together; reserve a separate
-     quiet row for the two progress indicators. Columns follow RTL order. */
+  /* Reserve the first row for the name and schedule, the second for
+     today's action and streak, and the final row for overall progress. */
   :is(.habits-page, .group-habit-card) .habit-card {
-    grid-template-columns: minmax(0, 1fr) 46px 52px 44px;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 44px;
     gap: 10px 6px;
     padding: 12px;
     border-radius: 14px;
   }
   :is(.habits-page, .group-habit-card) .habit-identity {
-    grid-column: 1;
+    grid-column: 1 / 3;
     grid-row: 1;
     align-items: flex-start;
     gap: 7px;
@@ -851,10 +853,10 @@
     flex-basis: 42px;
   }
   :is(.habits-page, .group-habit-card) .habit-check-area {
-    grid-column: 2 / 4;
-    grid-row: 1;
-    justify-content: flex-end;
-    align-self: start;
+    grid-column: 1;
+    grid-row: 2;
+    justify-content: flex-start;
+    align-self: center;
   }
   :is(.habits-page, .group-habit-card) .habit-check {
     max-width: 100%;
@@ -872,13 +874,13 @@
     overflow-wrap: anywhere;
   }
   :is(.habits-page, .group-habit-card) .habit-actions {
-    grid-column: 4;
+    grid-column: 3;
     grid-row: 1;
     align-self: start;
   }
   :is(.habits-page, .group-habit-card) .habit-progress {
-    grid-column: 1 / 3;
-    grid-row: 2;
+    grid-column: 1 / 4;
+    grid-row: 3;
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;
     grid-template-rows: 30px auto;
@@ -899,7 +901,7 @@
     text-align: right;
   }
   :is(.habits-page, .group-habit-card) .habit-streak {
-    grid-column: 3 / 5;
+    grid-column: 2 / 4;
     grid-row: 2;
     justify-self: end;
     align-self: start;
@@ -914,25 +916,6 @@
   .habits-page .page-notice,
   .habits-page .list-footer {
     flex-wrap: wrap;
-  }
-}
-/* Very narrow phones: give the title its full usable width, and keep
-   completion within easy reach just below the top-left menu. */
-@media (max-width: 379px) {
-  :is(.habits-page, .group-habit-card) .habit-identity {
-    grid-column: 1 / 4;
-  }
-  :is(.habits-page, .group-habit-card) .habit-check-area {
-    grid-column: 3 / 5;
-    grid-row: 2;
-  }
-  :is(.habits-page, .group-habit-card) .habit-streak {
-    grid-column: 3 / 5;
-    grid-row: 3;
-  }
-  :is(.habits-page, .group-habit-card) .habit-progress {
-    grid-column: 1 / 3;
-    grid-row: 3;
   }
 }
 @media (max-width: 359px) {
@@ -975,15 +958,64 @@
   }
 }
 
-/* The API supplies species and growth stage, not image assets. */
-:is(.habits-page, .group-habit-card) .habit-plant-placeholder {
+/* The same hint layout serves both habit card contexts. */
+:is(.habits-page, .group-habit-card) .habit-card-hint {
+  position: relative;
+  display: inline-block;
+  max-width: 100%;
+  vertical-align: middle;
+}
+:is(.habits-page, .group-habit-card) .habit-card-hint-trigger {
+  display: block;
+  max-width: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  color: inherit;
+  background: transparent;
+  font: inherit;
+  text-align: inherit;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+:is(.habits-page, .group-habit-card) .habit-card-hint-trigger:focus-visible {
+  outline: 2px solid var(--brand-dark);
+  outline-offset: 3px;
+}
+:is(.habits-page, .group-habit-card) .habit-plant.habit-card-hint {
   display: grid;
   place-items: center;
-  color: var(--brand);
 }
-:is(.habits-page, .group-habit-card) .habit-plant-placeholder svg {
-  width: 65%;
-  height: 65%;
+:is(.habits-page, .group-habit-card) .habit-plant .habit-card-hint-trigger,
+:is(.habits-page, .group-habit-card) .habit-plant .habit-card-hint-trigger > svg {
+  width: 100%;
+  height: 100%;
+}
+:is(.habits-page, .group-habit-card) .habit-card:has(.habit-card-hint[data-open="true"]) {
+  z-index: 3;
+}
+:is(.habits-page, .group-habit-card) .habit-card-tooltip {
+  position: absolute;
+  z-index: 4;
+  inset-inline-start: 0;
+  inset-block-start: 100%;
+  width: max-content;
+  max-width: min(260px, 55vw);
+  padding: 7px 10px;
+  border: 1px solid var(--habits-search-border);
+  border-radius: 8px;
+  background: var(--habits-soft);
+  color: var(--brand-dark);
+  box-shadow: 0 4px 12px var(--habits-menu-shadow);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.6;
+  text-align: start;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+:is(.habits-page, .group-habit-card) .habit-card-tooltip[hidden] {
+  display: none;
 }
 :is(.habits-page, .group-habit-card) .habit-check:disabled,
 :is(.habits-page, .group-habit-card) .habit-menu-trigger:disabled {

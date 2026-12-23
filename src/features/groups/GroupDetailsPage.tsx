@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import axios from "axios";
-import { ArrowRight, BookOpen, MessageCircle, Users } from "lucide-react";
+import { ArrowRight, MessageCircle, Users } from "lucide-react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
 
 import { SidebarToggle } from "../../app/layout/SidebarToggle";
@@ -138,8 +138,11 @@ function GroupDetails({ numericGroupId }: { numericGroupId: number }) {
     return () => controller.abort();
   }, [numericGroupId]);
 
+  const recordUnavailable =
+    group !== null && group.today_goal === null && group.challenge.today_log === null;
+
   async function toggleCompletion() {
-    if (!group || actionLock.current) return;
+    if (!group || recordUnavailable || actionLock.current) return;
 
     actionLock.current = true;
     setBusy(true);
@@ -164,6 +167,7 @@ function GroupDetails({ numericGroupId }: { numericGroupId: number }) {
       if (
         challenge.local_date !== today ||
         !challenge.due_today ||
+        (current.today_goal === null && challenge.today_log === null) ||
         (challenge.habit_status !== "active" &&
           !(challenge.habit_status === "completed" && challenge.today_log))
       ) {
@@ -238,11 +242,6 @@ function GroupDetails({ numericGroupId }: { numericGroupId: number }) {
                 </p>
               </div>
 
-              <BookOpen
-                size={24}
-                className="text-brand-dark"
-                aria-hidden="true"
-              />
             </header>
 
             <div className="group-habit-card">
@@ -251,7 +250,7 @@ function GroupDetails({ numericGroupId }: { numericGroupId: number }) {
                 scope="group"
                 busy={busy}
                 moving={false}
-                recordDisabled={busy || !!actionError}
+                recordDisabled={busy || !!actionError || recordUnavailable}
                 onToggleComplete={() => void toggleCompletion()}
               />
             </div>

@@ -7,6 +7,19 @@ const weekdays = ['شنبه', 'یکشنبه', 'دوشنبه', 'سه‌شنبه',
 const months = ['فروردین', 'اردیبهشت', 'خرداد', 'تیر', 'مرداد', 'شهریور', 'مهر', 'آبان', 'آذر', 'دی', 'بهمن', 'اسفند'];
 export interface ScheduledOccurrence { label: string; daysAway: number }
 
+/** Describe the validated read-API schedule; the weekday order is Saturday = 0. */
+export function formatHabitSchedule(schedule: ChallengeScheduleDto): string | null {
+  if (schedule.period_type === 'daily') return 'هر روز';
+  if (schedule.period_type === 'weekly') {
+    const selected = schedule.schedule_rule.weekdays ?? [];
+    const days = weekdays.filter((_, index) => selected.includes(index));
+    if (!days.length) return null;
+    return days.length === weekdays.length ? 'هر روز هفته' : `هفتگی: ${days.join('، ')}`;
+  }
+  const monthDay = schedule.schedule_rule.month_day;
+  return monthDay === undefined ? null : `روز ${monthDay.toLocaleString('fa-IR')} هر ماه`;
+}
+
 /** Display only: next scheduled date under the current version, never permission to log. */
 export function nextDueDate(schedule: ChallengeScheduleDto, localDate: string): ScheduledOccurrence | null {
   const today = parseDate(localDate);
