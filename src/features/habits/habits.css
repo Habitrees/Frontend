@@ -981,15 +981,32 @@
   }
 }
 
-/* The API supplies species and growth stage, not image assets. */
-:is(.habits-page, .group-habit-card) .habit-plant-placeholder {
+/* Shared plant artwork and label for personal and group habit cards. */
+:is(.habits-page, .group-habit-card) .habit-plant-card {
+  position: relative;
   display: grid;
   place-items: center;
-  color: var(--brand);
+  overflow: hidden;
 }
-:is(.habits-page, .group-habit-card) .habit-plant-placeholder svg {
-  width: 65%;
-  height: 65%;
+:is(.habits-page, .group-habit-card) .habit-plant-card > svg {
+  width: 100%;
+  height: 100%;
+}
+:is(.habits-page, .group-habit-card) .habit-plant-name {
+  position: absolute;
+  inset-inline: 2px;
+  bottom: 2px;
+  overflow: hidden;
+  border-radius: 6px;
+  padding: 1px 3px;
+  background: color-mix(in srgb, var(--input-surface) 88%, transparent);
+  color: var(--brand-dark);
+  font-size: 9px;
+  font-weight: 700;
+  line-height: 1.4;
+  text-align: center;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 :is(.habits-page, .group-habit-card) .habit-check:disabled,
 :is(.habits-page, .group-habit-card) .habit-menu-trigger:disabled {

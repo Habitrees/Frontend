@@ -1,5 +1,5 @@
 import { useRef, useState } from "react";
-import { CalendarDays, Flame, Sprout, Trash2 } from "lucide-react";
+import { CalendarDays, Flame, Trash2 } from "lucide-react";
 import { motion, useIsPresent } from "motion/react";
 import { HabitCheckButton, HabitProgress } from "../../../shared/components/habit-progress/HabitProgress";
 import type { HabitCardData } from "../services/habitsMapper";
@@ -21,13 +21,7 @@ const stages: Record<string, string> = {
   complete: "گیاه کامل",
 };
 
-function UpcomingLabel({
-  habit,
-  showNotStarted,
-}: {
-  habit: HabitCardData;
-  showNotStarted: boolean;
-}) {
+function UpcomingLabel({ habit }: { habit: HabitCardData }) {
   const next = habit.nextOccurrence;
   if (!next)
     return (
@@ -35,7 +29,6 @@ function UpcomingLabel({
     );
   return (
     <span className="habit-check-unavailable flex flex-col items-center gap-1">
-      {showNotStarted && habit.status === "upcoming" && <span>هنوز شروع نشده</span>}
       <span className="habit-upcoming">
         <CalendarDays size={13} aria-hidden="true" />
         <span>
@@ -82,6 +75,12 @@ export function HabitCard({
     stages[habit.plant.stage.stage_code] ??
     `مرحله ${fa(habit.plant.stage.stage_index)}`;
   const plantLabel = `${plant}، ${stage}`;
+  const description = [
+    habit.subtitle,
+    habit.goalPerOccurrence ? `هدف هر نوبت: ${habit.goalPerOccurrence}` : null,
+  ]
+    .filter(Boolean)
+    .join(" · ");
   const canChange =
     habit.today.due &&
     (habit.status === "active" ||
@@ -107,25 +106,18 @@ export function HabitCard({
       aria-busy={busy}
     >
       <div className="habit-identity">
-        {scope === "group" ? (
-          <span className="grid h-[46px] w-[42px] shrink-0 place-items-center rounded-xl bg-sage-soft">
-            <PlantIllustration type={habit.plant.species} width={32} height={32} />
-          </span>
-        ) : (
-          <span className="habit-plant habit-plant-placeholder" role="img" aria-label={plantLabel} title={plantLabel}>
-            <Sprout aria-hidden="true" />
-          </span>
-        )}
-        <div className="habit-identity-copy">
+        <span
+          className="habit-plant habit-plant-card"
+          role="img"
+          aria-label={plantLabel}
+          title={plantLabel}
+        >
+          <PlantIllustration type={habit.plant.species} />
+          <span className="habit-plant-name" aria-hidden="true">{plant}</span>
+        </span>
+        <div className="habit-identity-copy" title={description || undefined}>
           <Heading>{habit.title}</Heading>
-          {habit.subtitle && <span className="habit-description">{habit.subtitle}</span>}
-          {habit.goalPerOccurrence && <span className="habit-description">هدف هر نوبت: {habit.goalPerOccurrence}</span>}
-          {scope === "personal" && (
-            <>
-              <span className="habit-scope">عادت شخصی</span>
-              <span className="habit-description">{plantLabel}</span>
-            </>
-          )}
+          {scope === "personal" && <span className="habit-scope">عادت شخصی</span>}
         </div>
       </div>
       <div className="habit-check-area">
@@ -141,7 +133,7 @@ export function HabitCard({
           />
         ) : !habit.today.due &&
           (habit.status === "active" || habit.status === "upcoming") ? (
-          <UpcomingLabel habit={habit} showNotStarted={scope === "personal"} />
+          <UpcomingLabel habit={habit} />
         ) : (
           <span className="habit-check-unavailable">
             {habit.status === "completed"
