@@ -4,6 +4,7 @@ import { motion, useIsPresent } from "motion/react";
 import { HabitCheckButton, HabitProgress } from "../../../shared/components/habit-progress/HabitProgress";
 import type { HabitCardData } from "../services/habitsMapper";
 import { PlantIllustration } from "./PlantIllustration";
+import { HabitCardHint } from "./HabitCardHint";
 import { decorativeAssets } from "./habitAssets";
 
 const fa = (value: number) => value.toLocaleString("fa-IR");
@@ -74,7 +75,8 @@ export function HabitCard({
   const stage =
     stages[habit.plant.stage.stage_code] ??
     `مرحله ${fa(habit.plant.stage.stage_index)}`;
-  const plantLabel = `${plant}، ${stage}`;
+  const nickname = habit.plant.nickname.trim();
+  const plantLabel = `${nickname && nickname !== plant ? `${nickname} · ` : ""}${plant}، ${stage}`;
   const description = habit.subtitle?.trim();
   const canChange =
     habit.today.due &&
@@ -101,19 +103,18 @@ export function HabitCard({
       aria-busy={busy}
     >
       <div className="habit-identity">
-        <span
-          className="habit-plant habit-plant-card"
-          role="img"
-          aria-label={plantLabel}
-          title={plantLabel}
-        >
+        <HabitCardHint className="habit-plant" label="اطلاعات گیاه" content={plantLabel}>
           <PlantIllustration type={habit.plant.species} />
-          <span className="habit-plant-name" aria-hidden="true">{plant}</span>
-        </span>
-        <div className="habit-identity-copy" title={description || undefined}>
-          <Heading>{habit.title}</Heading>
+        </HabitCardHint>
+        <div className="habit-identity-copy">
+          {description ? (
+            <HabitCardHint heading={Heading} content={description}>{habit.title}</HabitCardHint>
+          ) : <Heading>{habit.title}</Heading>}
           {habit.goalPerOccurrence && (
             <span className="habit-description">هدف هر نوبت: {habit.goalPerOccurrence}</span>
+          )}
+          {habit.scheduleLabel && (
+            <span className="habit-description">{habit.scheduleLabel}</span>
           )}
         </div>
       </div>

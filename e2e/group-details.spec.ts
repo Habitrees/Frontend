@@ -1,5 +1,7 @@
 import { test, expect, type Page, type Route } from '@playwright/test';
 import { habit, TODAY } from './fixtures/habits-api';
+import { assertHabitCardHints } from './fixtures/habit-card-assertions';
+import type { ChallengeDto } from '../src/features/habits/services/challengesDto';
 
 const ACCESS = 'fixture-group-access';
 const CSRF = 'fixture-csrf';
@@ -31,7 +33,7 @@ async function json(route: Route, status: number, body: unknown) {
   await route.fulfill({ status, contentType: 'application/json', body: JSON.stringify(body) });
 }
 
-async function installApi(page: Page, options: { canEdit?: boolean; failure?: number; noGoal?: boolean; offDay?: boolean; goalDisappearsOnRefresh?: boolean; existingLog?: boolean; upcomingStart?: string } = {}) {
+async function installApi(page: Page, options: { canEdit?: boolean; failure?: number; noGoal?: boolean; offDay?: boolean; goalDisappearsOnRefresh?: boolean; existingLog?: boolean; upcomingStart?: string; challenge?: Partial<Pick<ChallengeDto, 'goal' | 'schedule' | 'due_today'>> } = {}) {
   await page.clock.setFixedTime(new Date('2026-12-02T12:00:00Z'));
   await page.emulateMedia({ reducedMotion: 'reduce' });
   const data = group(options.noGoal);
@@ -51,6 +53,7 @@ async function installApi(page: Page, options: { canEdit?: boolean; failure?: nu
     data.challenge.today_log = { numeric_value: '20.00', binary_value: null, note: '' };
     data.challenge.done_today = true;
   }
+  Object.assign(data.challenge, options.challenge);
   let groupReads = 0;
   data.can_edit = options.canEdit ?? true;
   const writes: { method: string; path: string; body: unknown }[] = [];
@@ -131,6 +134,10 @@ for (const width of [390, 768, 1440]) {
     if (!iconBox || !textBox) throw new Error('Missing upcoming row geometry');
     expect(iconBox.x).toBeGreaterThanOrEqual(textBox.x + textBox.width - 1);
     expect(Math.abs(iconBox.y + iconBox.height / 2 - textBox.y - textBox.height / 2)).toBeLessThan(2);
+    await expect(card.getByText('هدف هر نوبت: ۲۰ دقیقه', { exact: true })).toBeVisible();
+    await expect(card.getByText('هر روز', { exact: true })).toBeVisible();
+    await assertHabitCardHints(page, card, 'مطالعه روزانه', 'روزانه ۲۰ دقیقه مطالعه', 'پتوس');
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
     expect(writes).toEqual([]);
   });
 }
@@ -146,6 +153,33 @@ test('group upcoming card shows tomorrow without a redundant status', async ({ p
   await expect(card.getByText('هنوز شروع نشده', { exact: true })).toHaveCount(0);
   await expect(card.getByText('نوبت بعد: پنجشنبه ۱۲ آذر', { exact: true })).toBeVisible();
 });
+
+const groupSchedules: {
+  periodType: ChallengeDto['schedule']['period_type'];
+  rule: ChallengeDto['schedule']['schedule_rule'];
+  expected: string;
+}[] = [
+  { periodType: 'weekly', rule: { weekdays: [4, 0, 2] }, expected: 'هفتگی: شنبه، دوشنبه، چهارشنبه' },
+  { periodType: 'monthly', rule: { month_day: 2 }, expected: 'روز ۲ هر ماه' },
+];
+
+for (const { periodType, rule, expected } of groupSchedules) {
+  test(`group card displays the ${periodType} schedule and API unit without today's goal`, async ({ page }) => {
+    const { writes } = await installApi(page, {
+      noGoal: true,
+      challenge: {
+        due_today: false,
+        schedule: { ...baseChallenge.schedule, period_type: periodType, schedule_rule: rule },
+        goal: { goal_type: 'count', target_value: '12.00', unit: 'صفحه', comparison: 'gte', binary_success: null },
+      },
+    });
+    await page.goto('/groups/15');
+    const card = page.getByRole('article', { name: 'مطالعه روزانه' });
+    await expect(card.getByText('هدف هر نوبت: ۱۲ صفحه', { exact: true })).toBeVisible();
+    await expect(card.getByText(expected, { exact: true })).toBeVisible();
+    expect(writes).toEqual([]);
+  });
+}
 
 test('group with no goal today still shows members and supports real-chat flow', async ({ page }) => {
   const { writes } = await installApi(page, { noGoal: true, offDay: true });

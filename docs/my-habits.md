@@ -69,6 +69,23 @@ The access token is held in memory; the refresh token is supplied by Django in a
 - **Scheduling:** The next occurrence is calculated for display from the server's local date and schedule. Weekly rules use Saturday = 0; monthly rules account for shorter Jalali months. This calculation does not grant permission to record a log.
 - **UI:** Feature styles use shared design tokens and reusable controls. The page supports responsive layouts, keyboard sorting, accessible status messages and reduced motion.
 
+## Shared habit card
+
+Both `/my-habits` and `/groups/:id` render `HabitCard` and share the card styles in `habits.css` and data mapping in `habitsMapper.ts`. The scope controls the appropriate heading level and personal-only deletion; check-in behavior and permissions are still supplied by each page.
+
+- The target for each occurrence is based on the configured `goal` (not `today_goal`), using the API's actual unit for time/count targets and the expected value for binary targets. The schedule line displays the formatted value directly, without a separate label, using `period_type` and `schedule_rule`: daily, selected weekdays, or the specified day of each Jalali month.
+- `HabitCardHint` displays the description on the habit title and the plant name on its image. Both are available on hover, keyboard focus and tap; Escape or an outside press dismisses the hint. The description and plant name are not permanently displayed. Progress, streak values, next-due dates and check-in logic are unchanged.
+- Weekday labels follow the documented read-side convention (Saturday = 0), shared with the existing next-due calculation. Currently the create-habit and create-group weekday selector uses Saturday = 6, Sunday = 0, and forwards that mapping to the respective API; the write-side convention needs confirmation with the backend owner. Creation flows were intentionally left untouched.
+
+### Review checklist
+
+- [x] Reuse one card, hint component, mapper and styling for both scopes.
+- [x] Preserve server-supplied goal units, show schedule information and preserve recording eligibility.
+- [x] Implement RTL layouts for mobile, tablet and desktop, semantic headings, focus-visible styling and accessible hint descriptions.
+- [x] Update E2E expectations for both routes, hover/focus/touch, and weekday/month-day labels.
+- [ ] Execute E2E and confirm responsive rendering at the supplied viewport sizes in the developer environment. Browser execution was stopped at the user's request; the earlier launch attempt could not locate Chromium. No E2E pass is claimed.
+- [ ] Confirm read/write weekday numbering with the backend and creation-flow owners.
+
 ## Testing
 
 From the frontend root:

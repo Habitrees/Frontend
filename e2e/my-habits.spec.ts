@@ -119,6 +119,7 @@ test.describe("My Habits - core user flows", () => {
   }) => {
     await page.goto("/my-habits");
     const soda = page.getByRole("article", { name: "ترک نوشابه" });
+    await expect(soda.getByText("هدف هر نوبت: عدم انجام", { exact: true })).toBeVisible();
     await soda
       .getByRole("button", { name: "ثبت عملکرد امروز برای ترک نوشابه" })
       .click();
@@ -167,6 +168,31 @@ test.describe("My Habits - core user flows", () => {
       filter: "completed",
       ordering: "newest",
     });
+    expect(habitsApi.mutations).toEqual([]);
+  });
+
+  test("shows the backend goal units and weekly or monthly schedule", async ({ page, habitsApi }) => {
+    const weekly = habit(20, "تمرین هفتگی", {
+      goal: { goal_type: "count", target_value: "12.00", unit: "صفحه", comparison: "gte", binary_success: null },
+      due_today: false,
+      streak_unit: "week",
+      schedule: { period_type: "weekly", start_date: TODAY, end_date: null, duration_days: null, timezone: "Asia/Tehran", schedule_rule: { weekdays: [4, 0, 2] } },
+    });
+    const monthly = habit(21, "تمرین ماهانه", {
+      goal: { goal_type: "time", target_value: "1.50", unit: "ساعت", comparison: "gte", binary_success: null },
+      due_today: false,
+      streak_unit: "month",
+      schedule: { ...weekly.schedule, period_type: "monthly", schedule_rule: { month_day: 2 } },
+    });
+    habitsApi.habits = [weekly, monthly];
+    await page.goto("/my-habits");
+    await page.getByRole("group", { name: "نمایش عادت‌ها" }).getByRole("button", { name: /همه/ }).click();
+    const weeklyCard = page.getByRole("article", { name: "تمرین هفتگی" });
+    const monthlyCard = page.getByRole("article", { name: "تمرین ماهانه" });
+    await expect(weeklyCard.getByText("هدف هر نوبت: ۱۲ صفحه", { exact: true })).toBeVisible();
+    await expect(weeklyCard.getByText("هفتگی: شنبه، دوشنبه، چهارشنبه", { exact: true })).toBeVisible();
+    await expect(monthlyCard.getByText("هدف هر نوبت: ۱٫۵ ساعت", { exact: true })).toBeVisible();
+    await expect(monthlyCard.getByText("روز ۲ هر ماه", { exact: true })).toBeVisible();
     expect(habitsApi.mutations).toEqual([]);
   });
 

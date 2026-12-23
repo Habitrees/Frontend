@@ -190,11 +190,3 @@
   .group-message .group-avatar { display: none; }
   .group-panel .group-primary { padding-inline: .625rem; }
 }
-
-@media (min-width: 851px) {
-  .group-habit-card .habit-check-area {
-    border-inline-start: 0;
-    border-inline-end: 1px solid var(--habits-border);
-    padding-inline: 0 12px;
-  }
-}
