@@ -75,12 +75,7 @@ export function HabitCard({
     stages[habit.plant.stage.stage_code] ??
     `مرحله ${fa(habit.plant.stage.stage_index)}`;
   const plantLabel = `${plant}، ${stage}`;
-  const description = [
-    habit.subtitle,
-    habit.goalPerOccurrence ? `هدف هر نوبت: ${habit.goalPerOccurrence}` : null,
-  ]
-    .filter(Boolean)
-    .join(" · ");
+  const description = habit.subtitle?.trim();
   const canChange =
     habit.today.due &&
     (habit.status === "active" ||
@@ -117,6 +112,9 @@ export function HabitCard({
         </span>
         <div className="habit-identity-copy" title={description || undefined}>
           <Heading>{habit.title}</Heading>
+          {habit.goalPerOccurrence && (
+            <span className="habit-description">هدف هر نوبت: {habit.goalPerOccurrence}</span>
+          )}
         </div>
       </div>
       <div className="habit-check-area">
