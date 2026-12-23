@@ -23,6 +23,7 @@ import GroupDetailsPage from "../features/groups/GroupDetailsPage";
 import { myHabitsRoute } from "../features/habits/routes";
 import { createGroupRoute } from "../features/create-group/routes";
 import { GroupsPage } from "../features/groups/GroupsPage";
+import { reportsRoute } from "../features/reports/routes";
 
 export const router = createBrowserRouter([
   // Public Landing Pages
@@ -61,6 +62,7 @@ export const router = createBrowserRouter([
       // My Habits
       myHabitsRoute,
       createGroupRoute,
+      reportsRoute,
     ],
   },
 ]);
