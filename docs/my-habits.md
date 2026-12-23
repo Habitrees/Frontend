@@ -83,6 +83,8 @@ Both `/my-habits` and `/groups/:id` render `HabitCard` and share the card styles
 - [x] Preserve server-supplied goal units, show schedule information and preserve recording eligibility.
 - [x] Implement RTL layouts for mobile, tablet and desktop, semantic headings, focus-visible styling and accessible hint descriptions.
 - [x] Update E2E expectations for both routes, hover/focus/touch, and weekday/month-day labels.
+- [x] Correct the upcoming-calendar test to accept computed `flex` as well as `inline-flex` (a flex child is blockified). The row direction, alignment, actual geometry, accessibility and next-date assertions remain mandatory. No production styling changed.
+- [ ] Rerun the three upcoming-calendar viewport cases after this test-only correction; not executed here at the user's request.
 - [ ] Execute E2E and confirm responsive rendering at the supplied viewport sizes in the developer environment. Browser execution was stopped at the user's request; the earlier launch attempt could not locate Chromium. No E2E pass is claimed.
 - [ ] Confirm read/write weekday numbering with the backend and creation-flow owners.
 

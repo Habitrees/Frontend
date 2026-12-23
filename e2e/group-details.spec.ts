@@ -122,7 +122,8 @@ for (const width of [390, 768, 1440]) {
     await expect(countdown).toBeVisible();
     await expect(icon).toBeVisible();
     await expect(icon).toHaveAttribute('aria-hidden', 'true');
-    await expect(row).toHaveCSS('display', 'inline-flex');
+    // A flex item blockifies inline-flex to flex; both retain the horizontal flex layout.
+    await expect(row).toHaveCSS('display', /^(inline-)?flex$/);
     await expect(row).toHaveCSS('flex-direction', 'row');
     await expect(row).toHaveCSS('align-items', 'center');
     await expect(card.getByText('هنوز شروع نشده', { exact: true })).toHaveCount(0);
