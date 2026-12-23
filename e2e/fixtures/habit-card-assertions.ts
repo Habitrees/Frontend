@@ -18,6 +18,9 @@ export async function assertHabitCardHints(
   for (const [trigger, hint] of [[titleTrigger, descriptionHint], [plantTrigger, plantHint]] as const) {
     await trigger.hover();
     await expect(hint).toBeVisible();
+    // Both hints use the light Habitree surface and dark brand text.
+    await expect(hint).toHaveCSS('background-color', 'rgb(245, 234, 239)');
+    await expect(hint).toHaveCSS('color', 'rgb(110, 41, 72)');
     const box = await hint.boundingBox();
     if (!box) throw new Error('Tooltip geometry missing');
     const viewport = page.viewportSize();

@@ -1002,10 +1002,10 @@
   width: max-content;
   max-width: min(260px, 55vw);
   padding: 7px 10px;
-  border: 1px solid var(--habits-border);
+  border: 1px solid var(--habits-search-border);
   border-radius: 8px;
-  background: var(--habits-ink);
-  color: var(--on-primary);
+  background: var(--habits-soft);
+  color: var(--brand-dark);
   box-shadow: 0 4px 12px var(--habits-menu-shadow);
   font-size: 12px;
   font-weight: 500;
