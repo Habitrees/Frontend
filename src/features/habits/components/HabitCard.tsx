@@ -117,7 +117,6 @@ export function HabitCard({
         </span>
         <div className="habit-identity-copy" title={description || undefined}>
           <Heading>{habit.title}</Heading>
-          {scope === "personal" && <span className="habit-scope">عادت شخصی</span>}
         </div>
       </div>
       <div className="habit-check-area">
