@@ -21,7 +21,13 @@ const stages: Record<string, string> = {
   complete: "گیاه کامل",
 };
 
-function UpcomingLabel({ habit }: { habit: HabitCardData }) {
+function UpcomingLabel({
+  habit,
+  showNotStarted,
+}: {
+  habit: HabitCardData;
+  showNotStarted: boolean;
+}) {
   const next = habit.nextOccurrence;
   if (!next)
     return (
@@ -29,7 +35,7 @@ function UpcomingLabel({ habit }: { habit: HabitCardData }) {
     );
   return (
     <span className="habit-check-unavailable flex flex-col items-center gap-1">
-      {habit.status === "upcoming" && <span>هنوز شروع نشده</span>}
+      {showNotStarted && habit.status === "upcoming" && <span>هنوز شروع نشده</span>}
       <span className="habit-upcoming">
         <CalendarDays size={13} aria-hidden="true" />
         <span>
@@ -135,7 +141,7 @@ export function HabitCard({
           />
         ) : !habit.today.due &&
           (habit.status === "active" || habit.status === "upcoming") ? (
-          <UpcomingLabel habit={habit} />
+          <UpcomingLabel habit={habit} showNotStarted={scope === "personal"} />
         ) : (
           <span className="habit-check-unavailable">
             {habit.status === "completed"

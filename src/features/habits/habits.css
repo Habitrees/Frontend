@@ -415,18 +415,24 @@
   background: color-mix(in srgb, var(--sage) 15%, var(--input-surface));
   color: color-mix(in srgb, var(--sage) 48%, var(--habits-ink));
 }
-.habits-page .habit-upcoming {
+:is(.habits-page, .group-habit-card) .habit-upcoming {
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  align-self: flex-start;
-  margin-top: 3px;
   font-size: 11px;
   color: var(--habits-primary);
   font-weight: 600;
   line-height: 1.55;
 }
-.habits-page .habit-upcoming svg {
+.habits-page .habit-upcoming {
+  align-self: flex-start;
+  margin-top: 3px;
+}
+.group-habit-card .habit-upcoming {
+  justify-content: center;
+  max-width: 100%;
+}
+:is(.habits-page, .group-habit-card) .habit-upcoming svg {
   flex-shrink: 0;
 }
 

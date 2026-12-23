@@ -44,7 +44,7 @@ const groupSchema = z.object({
   member_count: z.number().int().nonnegative(),
   members: z.array(memberSchema),
   challenge: groupChallengeSchema,
-  today_goal: todayGoalSchema,
+  today_goal: todayGoalSchema.nullable(),
 }).passthrough();
 
 const inviteLinkSchema = z.object({
@@ -63,6 +63,7 @@ export const groupHabit = (group: GroupDto) => mapChallenge(group.challenge);
 
 export async function recordGroupToday(group: GroupDto): Promise<GroupDto> {
   const { challenge, today_goal: goal } = group;
+  if (goal === null) throw new Error('مقدار هدف امروز در دسترس نیست.');
   const value = goal.goal_type === 'binary'
     ? (goal.binary_success === null ? null : { binary_value: goal.binary_success })
     : (goal.target_value === null ? null : { numeric_value: goal.target_value });
