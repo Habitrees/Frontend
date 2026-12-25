@@ -8,8 +8,20 @@ import { ReportHabitTable } from "./components/ReportHabitTable";
 import { ReportHighlights } from "./components/ReportHighlights";
 import { useGrowthReport } from "./hooks/useGrowthReport";
 import { useAIReport } from "./hooks/useAIReport";
-import type { ReportQuery } from "./types";
+import type { ReportPeriod, ReportQuery } from "./types";
 import "./reports.css";
+
+const recommendationTitles: Record<ReportPeriod, string> = {
+  daily: "پیشنهادهای فردا",
+  weekly: "پیشنهادهای هفته آینده",
+  monthly: "پیشنهادهای ماه آینده",
+};
+
+const periodLabels: Record<ReportPeriod, string> = {
+  daily: "روزانه",
+  weekly: "هفتگی",
+  monthly: "ماهانه",
+};
 
 export function ReportsPage() {
   const [query, setQuery] = useState<ReportQuery>(() => ({
@@ -74,79 +86,126 @@ export function ReportsPage() {
             />
 
             <ReportHabitTable habits={report.habits} />
-            <ReportHighlights habits={report.habits} />
 
-            {query.period === "weekly" && (
-              <section className="reports-card grid gap-4">
-                <h2>گزارش هوشمند هفتگی</h2>
+            <ReportHighlights habits={report.habits} aiReport={ai.report} />
+
+            <section
+              className="reports-card grid gap-4"
+              aria-labelledby="ai-report-title"
+            >
+              <div className="grid gap-2">
+                <h2 id="ai-report-title">
+                  گزارش هوشمند {periodLabels[query.period]}
+                </h2>
 
                 <p className="text-caption text-login-muted">
-                  تحلیل عملکرد عادت‌ها و دریافت پیشنهادهای هوشمند برای هفته
-                  آینده.
+                  تحلیل عادت‌های منتخب و دریافت پیشنهادهای متناسب با بازه گزارش.
                 </p>
+              </div>
 
-                <Button
-                  variant="secondary"
-                  className="max-w-60"
-                  disabled={ai.loading || loading}
-                  onClick={() =>
-                    ai.generate({
-                      ...query,
-                      date: report.date,
-                    })
-                  }
-                >
-                  {ai.loading ? "در حال تحلیل عادت‌ها…" : "تولید گزارش هوشمند"}
-                </Button>
+              <Button
+                variant="secondary"
+                className="max-w-60"
+                disabled={ai.loading || loading}
+                onClick={() =>
+                  ai.generate({
+                    ...query,
+                    date: report.date,
+                  })
+                }
+              >
+                {ai.loading
+                  ? "در حال تحلیل عادت‌ها…"
+                  : ai.report
+                    ? "تولید مجدد گزارش هوشمند"
+                    : "تولید گزارش هوشمند"}
+              </Button>
 
-                {ai.error && (
-                  <p role="alert" className="text-feedback-error">
-                    {ai.error}
-                  </p>
-                )}
+              {ai.error && (
+                <p role="alert" className="text-feedback-error">
+                  {ai.error}
+                </p>
+              )}
 
-                {ai.report && (
-                  <div className="grid gap-4">
-                    <div>
-                      <h3>پیشرفت هفتگی</h3>
-                      <p>{ai.report.weekly_progress.analysis}</p>
-                    </div>
+              {ai.report && (
+                <div className="grid gap-5">
+                  <div className="grid gap-2">
+                    <h3>تحلیل پیشرفت</h3>
 
-                    <div>
+                    <p>{ai.report.weekly_progress.analysis}</p>
+
+                    <p className="text-caption text-login-muted">
+                      نرخ تکمیل: {ai.report.weekly_progress.completion_rate}٪
+                    </p>
+                  </div>
+
+                  {ai.report.successful_habits.length > 0 && (
+                    <div className="grid gap-3">
                       <h3>عادت‌های موفق</h3>
 
-                      {ai.report.successful_habits.map((habit) => (
-                        <div key={habit.habit_id} className="grid gap-2">
+                      {ai.report.successful_habits.map((habit, index) => (
+                        <article
+                          key={`${habit.habit_id}-${index}`}
+                          className="reports-card grid gap-2"
+                        >
                           <strong>{habit.title}</strong>
-                          <p>میزان موفقیت: {habit.completion_rate}٪</p>
+
+                          <span className="text-caption text-login-muted">
+                            {habit.visibility === "personal"
+                              ? "عادت شخصی"
+                              : "عادت گروهی"}
+                            {" · "}
+                            نرخ موفقیت: {habit.completion_rate}٪
+                          </span>
+
                           <p>{habit.analysis}</p>
+
                           <p>{habit.recommendation}</p>
-                        </div>
+                        </article>
                       ))}
                     </div>
+                  )}
 
-                    <div>
+                  {ai.report.struggling_habits.length > 0 && (
+                    <div className="grid gap-3">
                       <h3>عادت‌های نیازمند بهبود</h3>
 
-                      {ai.report.struggling_habits.map((habit) => (
-                        <div key={habit.habit_id} className="grid gap-2">
+                      {ai.report.struggling_habits.map((habit, index) => (
+                        <article
+                          key={`${habit.habit_id}-${index}`}
+                          className="reports-card grid gap-2"
+                        >
                           <strong>{habit.title}</strong>
-                          <p>میزان موفقیت: {habit.completion_rate}٪</p>
+
+                          <span className="text-caption text-login-muted">
+                            {habit.visibility === "personal"
+                              ? "عادت شخصی"
+                              : "عادت گروهی"}
+                            {" · "}
+                            نرخ موفقیت: {habit.completion_rate}٪
+                          </span>
+
                           <p>{habit.cause_analysis}</p>
+
                           <p>{habit.improvement_recommendation}</p>
-                        </div>
+                        </article>
                       ))}
                     </div>
+                  )}
 
-                    <div>
-                      <h3>جمع‌بندی کلی</h3>
-                      <p>{ai.report.overall_analysis.summary}</p>
-                      <p>{ai.report.overall_analysis.general_recommendation}</p>
-                    </div>
+                  <div className="grid gap-2">
+                    <h3>جمع‌بندی کلی</h3>
 
-                    <div>
-                      <h3>پیشنهادهای هفته آینده</h3>
-                      <ul>
+                    <p>{ai.report.overall_analysis.summary}</p>
+
+                    <p>{ai.report.overall_analysis.general_recommendation}</p>
+                  </div>
+
+                  {ai.report.overall_analysis.action_items.length > 0 && (
+                    <div className="grid gap-2">
+                      <h3>اقدام‌های پیشنهادی</h3>
+
+                      <ul className="list-disc pr-5 grid gap-2">
                         {ai.report.overall_analysis.action_items.map(
                           (item, index) => (
                             <li key={index}>{item}</li>
@@ -154,10 +213,25 @@ export function ReportsPage() {
                         )}
                       </ul>
                     </div>
-                  </div>
-                )}
-              </section>
-            )}
+                  )}
+
+                  {ai.report.overall_analysis.next_week_recommendations.length >
+                    0 && (
+                    <div className="grid gap-2">
+                      <h3>{recommendationTitles[query.period]}</h3>
+
+                      <ul className="list-disc pr-5 grid gap-2">
+                        {ai.report.overall_analysis.next_week_recommendations.map(
+                          (item, index) => (
+                            <li key={index}>{item}</li>
+                          ),
+                        )}
+                      </ul>
+                    </div>
+                  )}
+                </div>
+              )}
+            </section>
           </>
         )}
       </main>

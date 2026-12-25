@@ -16,45 +16,57 @@ export function useAIReport() {
   const generate = async (query: ReportQuery) => {
     if (loading) return;
 
-    if (query.period !== "weekly") {
-      setError("گزارش هوشمند فعلاً فقط برای بازه هفتگی فعال است.");
-      return;
-    }
-
     setLoading(true);
     setError(null);
     setReport(null);
 
     try {
+      // دریافت اطلاعات دوره انتخاب‌شده
       const currentResponse = await api.get<unknown>("/reports/growth/", {
         params: query,
       });
 
       const currentDto = growthReportSchema.parse(currentResponse.data);
 
-      const previousResponse = await api.get<unknown>("/reports/growth/", {
-        params: {
-          period: "weekly",
-          date: currentDto.range.previous_date,
-        },
-      });
+      let previousCompletionRate: number | null = null;
 
-      const previousDto = growthReportSchema.parse(previousResponse.data);
+      // دریافت گزارش دوره قبل، متناسب با نوع گزارش
+      try {
+        const previousResponse = await api.get<unknown>("/reports/growth/", {
+          params: {
+            period: query.period,
+            date: currentDto.range.previous_date,
+          },
+        });
 
-      const result = await generateAIReport(
-        currentDto,
-        previousDto.summary.success_rate,
-      );
+        const previousDto = growthReportSchema.parse(previousResponse.data);
+
+        if (previousDto.period === query.period) {
+          previousCompletionRate = previousDto.summary.success_rate;
+        }
+      } catch {
+        // نبود اطلاعات دوره قبل مانع تولید گزارش AI نیست.
+        previousCompletionRate = null;
+      }
+
+      // ارسال فقط یک درخواست به سرویس AI
+      const result = await generateAIReport(currentDto, previousCompletionRate);
 
       setReport(result.data);
     } catch (err: unknown) {
       console.error("AI Report Error:", err);
 
-      setError(
-        axios.isAxiosError(err)
-          ? "ارتباط با سرویس گزارش هوشمند برقرار نشد."
-          : "تولید گزارش هوشمند با خطا مواجه شد.",
-      );
+      if (axios.isAxiosError(err)) {
+        if (err.response?.status === 401) {
+          setError("برای دریافت گزارش هوشمند دوباره وارد حساب کاربری شو.");
+        } else if (err.response?.status === 429) {
+          setError("تعداد درخواست‌ها زیاد است. کمی بعد دوباره تلاش کن.");
+        } else {
+          setError("ارتباط با سرویس گزارش هوشمند برقرار نشد.");
+        }
+      } else {
+        setError("تولید گزارش هوشمند با خطا مواجه شد.");
+      }
     } finally {
       setLoading(false);
     }
