@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { LoaderCircle, Sparkles } from "lucide-react";
 import { Button } from "../../shared/components/Button";
 import { ReportsHeader } from "./components/ReportsHeader";
 import { ReportControls } from "./components/ReportControls";
@@ -10,12 +11,6 @@ import { useGrowthReport } from "./hooks/useGrowthReport";
 import { useAIReport } from "./hooks/useAIReport";
 import type { ReportPeriod, ReportQuery } from "./types";
 import "./reports.css";
-
-const recommendationTitles: Record<ReportPeriod, string> = {
-  daily: "پیشنهادهای فردا",
-  weekly: "پیشنهادهای هفته آینده",
-  monthly: "پیشنهادهای ماه آینده",
-};
 
 const periodLabels: Record<ReportPeriod, string> = {
   daily: "روزانه",
@@ -29,8 +24,36 @@ export function ReportsPage() {
   }));
 
   const { report, loading, error, reload } = useGrowthReport(query);
-
   const ai = useAIReport();
+
+  // مرجع بخش نتیجه تحلیل هوشمند برای اسکرول خودکار
+  const aiResultRef = useRef<HTMLDivElement>(null);
+  const aiLoadingRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!ai.loading) return;
+
+    requestAnimationFrame(() => {
+      aiLoadingRef.current?.scrollIntoView({
+        behavior: "smooth",
+        block: "center",
+      });
+    });
+  }, [ai.loading]);
+
+  // پس از دریافت موفق پاسخ AI، صفحه به ابتدای تحلیل اسکرول می‌شود.
+  useEffect(() => {
+    if (!ai.report || ai.loading) return;
+
+    const frameId = requestAnimationFrame(() => {
+      aiResultRef.current?.scrollIntoView({
+        behavior: "smooth",
+        block: "start",
+      });
+    });
+
+    return () => cancelAnimationFrame(frameId);
+  }, [ai.report, ai.loading]);
 
   const handleQueryChange = (nextQuery: ReportQuery) => {
     if (ai.loading) return;
@@ -44,12 +67,27 @@ export function ReportsPage() {
       <ReportsHeader />
 
       <main className="reports-main">
-        <div className="grid gap-2">
-          <h1>گزارش رشد تو</h1>
-          <p className="text-caption text-login-muted">
-            قدم‌های کوچک تو، هر روز فرصت بیشتری برای رشد می‌سازند.
-          </p>
-        </div>
+        <section className="reports-hero" aria-labelledby="reports-page-title">
+          <div className="reports-hero-copy">
+            <span className="reports-eyebrow">
+              <Sparkles size={15} aria-hidden="true" />
+              مسیر رشد تو
+            </span>
+
+            <h1 id="reports-page-title">گزارش رشد تو</h1>
+
+            <p>
+              نگاهی روشن به عادت‌هایی که ساختی و قدم‌هایی که می‌توانی بعدی
+              برداری.
+            </p>
+          </div>
+
+          <div className="reports-hero-decoration" aria-hidden="true">
+            <span className="reports-leaf reports-leaf-one" />
+            <span className="reports-leaf reports-leaf-two" />
+            <span className="reports-leaf reports-leaf-three" />
+          </div>
+        </section>
 
         <ReportControls
           query={query}
@@ -77,6 +115,7 @@ export function ReportsPage() {
 
         {report && (
           <>
+            {/* اطلاعات اصلی گزارش */}
             <ReportSummaryCards summary={report.summary} />
 
             <ReportChart
@@ -87,25 +126,31 @@ export function ReportsPage() {
 
             <ReportHabitTable habits={report.habits} />
 
-            <ReportHighlights habits={report.habits} aiReport={ai.report} />
-
+            {/* بخش شروع تحلیل هوشمند */}
             <section
-              className="reports-card grid gap-4"
+              className="reports-ai-launch"
               aria-labelledby="ai-report-title"
             >
-              <div className="grid gap-2">
-                <h2 id="ai-report-title">
-                  گزارش هوشمند {periodLabels[query.period]}
-                </h2>
+              <div className="reports-ai-launch-copy">
+                <span className="reports-ai-icon">
+                  <Sparkles size={19} aria-hidden="true" />
+                </span>
 
-                <p className="text-caption text-login-muted">
-                  تحلیل عادت‌های منتخب و دریافت پیشنهادهای متناسب با بازه گزارش.
-                </p>
+                <div>
+                  <h2 id="ai-report-title">
+                    تحلیل هوشمند {periodLabels[query.period]}
+                  </h2>
+
+                  <p>
+                    عادت‌های مهمت را بررسی کن و برای ادامه مسیر پیشنهادهای مشخص
+                    بگیر.
+                  </p>
+                </div>
               </div>
 
               <Button
+                className="reports-generate-button"
                 variant="secondary"
-                className="max-w-60"
                 disabled={ai.loading || loading}
                 onClick={() =>
                   ai.generate({
@@ -114,124 +159,63 @@ export function ReportsPage() {
                   })
                 }
               >
+                <Sparkles size={16} aria-hidden="true" />
+
                 {ai.loading
                   ? "در حال تحلیل عادت‌ها…"
                   : ai.report
-                    ? "تولید مجدد گزارش هوشمند"
-                    : "تولید گزارش هوشمند"}
+                    ? "تولید دوباره تحلیل"
+                    : "تولید تحلیل هوشمند"}
               </Button>
 
               {ai.error && (
-                <p role="alert" className="text-feedback-error">
+                <p role="alert" className="reports-ai-error">
                   {ai.error}
                 </p>
               )}
-
-              {ai.report && (
-                <div className="grid gap-5">
-                  <div className="grid gap-2">
-                    <h3>تحلیل پیشرفت</h3>
-
-                    <p>{ai.report.weekly_progress.analysis}</p>
-
-                    <p className="text-caption text-login-muted">
-                      نرخ تکمیل: {ai.report.weekly_progress.completion_rate}٪
-                    </p>
-                  </div>
-
-                  {ai.report.successful_habits.length > 0 && (
-                    <div className="grid gap-3">
-                      <h3>عادت‌های موفق</h3>
-
-                      {ai.report.successful_habits.map((habit, index) => (
-                        <article
-                          key={`${habit.habit_id}-${index}`}
-                          className="reports-card grid gap-2"
-                        >
-                          <strong>{habit.title}</strong>
-
-                          <span className="text-caption text-login-muted">
-                            {habit.visibility === "personal"
-                              ? "عادت شخصی"
-                              : "عادت گروهی"}
-                            {" · "}
-                            نرخ موفقیت: {habit.completion_rate}٪
-                          </span>
-
-                          <p>{habit.analysis}</p>
-
-                          <p>{habit.recommendation}</p>
-                        </article>
-                      ))}
-                    </div>
-                  )}
-
-                  {ai.report.struggling_habits.length > 0 && (
-                    <div className="grid gap-3">
-                      <h3>عادت‌های نیازمند بهبود</h3>
-
-                      {ai.report.struggling_habits.map((habit, index) => (
-                        <article
-                          key={`${habit.habit_id}-${index}`}
-                          className="reports-card grid gap-2"
-                        >
-                          <strong>{habit.title}</strong>
-
-                          <span className="text-caption text-login-muted">
-                            {habit.visibility === "personal"
-                              ? "عادت شخصی"
-                              : "عادت گروهی"}
-                            {" · "}
-                            نرخ موفقیت: {habit.completion_rate}٪
-                          </span>
-
-                          <p>{habit.cause_analysis}</p>
-
-                          <p>{habit.improvement_recommendation}</p>
-                        </article>
-                      ))}
-                    </div>
-                  )}
-
-                  <div className="grid gap-2">
-                    <h3>جمع‌بندی کلی</h3>
-
-                    <p>{ai.report.overall_analysis.summary}</p>
-
-                    <p>{ai.report.overall_analysis.general_recommendation}</p>
-                  </div>
-
-                  {ai.report.overall_analysis.action_items.length > 0 && (
-                    <div className="grid gap-2">
-                      <h3>اقدام‌های پیشنهادی</h3>
-
-                      <ul className="list-disc pr-5 grid gap-2">
-                        {ai.report.overall_analysis.action_items.map(
-                          (item, index) => (
-                            <li key={index}>{item}</li>
-                          ),
-                        )}
-                      </ul>
-                    </div>
-                  )}
-
-                  {ai.report.overall_analysis.next_week_recommendations.length >
-                    0 && (
-                    <div className="grid gap-2">
-                      <h3>{recommendationTitles[query.period]}</h3>
-
-                      <ul className="list-disc pr-5 grid gap-2">
-                        {ai.report.overall_analysis.next_week_recommendations.map(
-                          (item, index) => (
-                            <li key={index}>{item}</li>
-                          ),
-                        )}
-                      </ul>
-                    </div>
-                  )}
-                </div>
-              )}
             </section>
+
+            {/* انیمیشن زمان تولید گزارش */}
+            {ai.loading && (
+              <section
+                ref={aiLoadingRef}
+                className="reports-ai-loading reports-card"
+                role="status"
+                aria-live="polite"
+              >
+                <div className="reports-ai-loading-icon">
+                  <LoaderCircle size={28} aria-hidden="true" />
+                </div>
+
+                <div className="reports-ai-loading-copy">
+                  <h2>در حال آماده‌سازی تحلیل هوشمند</h2>
+
+                  <p>
+                    عملکرد عادت‌ها در حال بررسی است؛ این کار ممکن است چند لحظه
+                    طول بکشد.
+                  </p>
+
+                  <div className="reports-ai-loading-track" aria-hidden="true">
+                    <span />
+                  </div>
+                </div>
+              </section>
+            )}
+
+            {/* نتیجه تحلیل هوشمند */}
+            {ai.report && (
+              <div
+                ref={aiResultRef}
+                className="reports-ai-result"
+                aria-live="polite"
+              >
+                <ReportHighlights
+                  habits={report.habits}
+                  aiReport={ai.report}
+                  period={query.period}
+                />
+              </div>
+            )}
           </>
         )}
       </main>

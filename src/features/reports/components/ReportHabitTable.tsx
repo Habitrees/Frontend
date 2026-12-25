@@ -1,10 +1,16 @@
-import { ListChecks } from "lucide-react";
+import { useState } from "react";
+import { ChevronDown, ChevronUp, ListChecks } from "lucide-react";
 import type { ReportHabit } from "../types";
 import { formatNumber } from "../utils/reportFormat";
 import { ReportProgress } from "./ReportProgress";
 import { ReportStreak } from "./ReportStreak";
 
 export function ReportHabitTable({ habits }: { habits: ReportHabit[] }) {
+  const [expanded, setExpanded] = useState(false);
+  const initialVisibleCount = 5;
+  const visibleHabits = expanded ? habits : habits.slice(0, initialVisibleCount);
+  const hasMore = habits.length > initialVisibleCount;
+
   return (
     <section className="reports-card" aria-labelledby="reports-habits-title">
       <div className="reports-section-heading">
@@ -26,7 +32,7 @@ export function ReportHabitTable({ habits }: { habits: ReportHabit[] }) {
               </tr>
             </thead>
             <tbody>
-              {habits.map((habit) => (
+              {visibleHabits.map((habit) => (
                 <tr key={habit.id}>
                   <th scope="row">
                     <span className="flex items-center gap-2"><ListChecks size={18} aria-hidden="true" />{habit.title}</span>
@@ -40,6 +46,20 @@ export function ReportHabitTable({ habits }: { habits: ReportHabit[] }) {
             </tbody>
           </table>
         </div>
+      )}
+      {hasMore && (
+        <button
+          type="button"
+          className="reports-show-more"
+          aria-expanded={expanded}
+          onClick={() => setExpanded((current) => !current)}
+        >
+          {expanded ? (
+            <>نمایش کمتر <ChevronUp size={17} aria-hidden="true" /></>
+          ) : (
+            <>نمایش {formatNumber(habits.length - initialVisibleCount)} عادت دیگر <ChevronDown size={17} aria-hidden="true" /></>
+          )}
+        </button>
       )}
     </section>
   );

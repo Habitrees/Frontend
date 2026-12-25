@@ -1,7 +1,7 @@
 import { expect, REPORT_TODAY, test } from "./fixtures/reports-api";
 
 test.describe("Growth reports", () => {
-  test("renders server-confirmed summary, chart, habit performance and ranking", async ({
+  test("renders the server-confirmed summary and keeps AI analysis hidden until requested", async ({
     page,
     reportsApi,
   }) => {
@@ -13,17 +13,13 @@ test.describe("Growth reports", () => {
 
     const summary = page.getByRole("region", { name: "خلاصه عملکرد" });
     await expect(
-      summary.getByRole("article", { name: "موفقیت این بازه" }),
-    ).toContainText("۸۰٪");
-    await expect(
-      summary.getByRole("article", { name: "روند فعلی" }),
-    ).toContainText("۳ روز");
-    await expect(
-      summary.getByRole("article", { name: "بهترین روند" }),
-    ).toContainText("۷ روز");
-    await expect(
-      summary.getByRole("article", { name: "عادت‌های فعال" }),
-    ).toContainText("۱ عادت");
+      summary.getByRole("img", { name: "نرخ موفقیت ۸۰٪" }),
+    ).toBeVisible();
+    const summaryStats = summary.locator(".reports-mini-stat");
+    await expect(summaryStats.nth(0)).toContainText("۴");
+    await expect(summaryStats.nth(1)).toContainText("۱");
+    await expect(summaryStats.nth(2)).toContainText("۳ روز");
+    await expect(summaryStats.nth(3)).toContainText("۷ روز");
     await expect(
       page
         .getByRole("table", { name: "داده‌های نمودار عملکرد" })
@@ -37,10 +33,8 @@ test.describe("Growth reports", () => {
     ).toHaveAttribute("aria-valuenow", "80");
     await expect(performance.getByText("۴ از ۶")).toBeVisible();
     await expect(
-      page
-        .getByRole("region", { name: "عادت‌های پیشتاز" })
-        .getByText("مطالعه روزانه"),
-    ).toBeVisible();
+      page.getByRole("heading", { name: "تحلیل هوشمند عادت‌های تو" }),
+    ).toHaveCount(0);
     await expect(page.getByRole("button", { name: "PDF" })).toBeDisabled();
     const toolbar = await page
       .getByRole("button", { name: "PDF" })
@@ -67,9 +61,6 @@ test.describe("Growth reports", () => {
       ),
     ).toHaveCount(0);
     await expect(page.getByRole("button", { name: "CSV" })).toBeDisabled();
-    await expect(
-      page.getByRole("button", { name: "تنظیم یادآوری" }),
-    ).toBeDisabled();
     expect(reportsApi.queries).toContainEqual({ period: "weekly", date: null });
     expect(reportsApi.authenticatedReads).toBeGreaterThan(0);
     expect(reportsApi.refreshes).toBeGreaterThan(0);
@@ -80,17 +71,17 @@ test.describe("Growth reports", () => {
     reportsApi,
   }) => {
     await page.goto("/reports");
-    const rate = page.getByRole("article", { name: "موفقیت این بازه" });
-    await expect(rate).toContainText("۸۰٪");
+    const rate = page.getByRole("img", { name: "نرخ موفقیت ۸۰٪" });
+    await expect(rate).toBeVisible();
     await expect(page.getByRole("button", { name: "بازه بعد" })).toBeDisabled();
     await page.getByRole("button", { name: "بازه قبل" }).click();
-    await expect(rate).toContainText("۵۰٪");
+    await expect(page.getByRole("img", { name: "نرخ موفقیت ۵۰٪" })).toBeVisible();
     expect(reportsApi.queries).toContainEqual({
       period: "weekly",
       date: "1405-09-04",
     });
     await page.getByRole("button", { name: "بازه بعد" }).click();
-    await expect(rate).toContainText("۸۰٪");
+    await expect(page.getByRole("img", { name: "نرخ موفقیت ۸۰٪" })).toBeVisible();
     expect(reportsApi.queries).toContainEqual({
       period: "weekly",
       date: REPORT_TODAY,
@@ -109,7 +100,7 @@ test.describe("Growth reports", () => {
       date: REPORT_TODAY,
     });
     await page.getByRole("button", { name: "روزانه" }).click();
-    await expect(rate).toContainText("۱۰۰٪");
+    await expect(page.getByRole("img", { name: "نرخ موفقیت ۱۰۰٪" })).toBeVisible();
     expect(reportsApi.queries).toContainEqual({
       period: "daily",
       date: REPORT_TODAY,
@@ -122,19 +113,19 @@ test.describe("Growth reports", () => {
   }) => {
     await page.goto("/reports");
     const today = page.getByRole("button", { name: "امروز", exact: true });
-    const rate = page.getByRole("article", { name: "موفقیت این بازه" });
-    await expect(rate).toContainText("۸۰٪");
+    const rate = page.getByRole("img", { name: "نرخ موفقیت ۸۰٪" });
+    await expect(rate).toBeVisible();
     await expect(today).toBeEnabled();
 
     const initialReads = reportsApi.authenticatedReads;
     await today.click();
-    await expect(rate).toContainText("۸۰٪");
+    await expect(rate).toBeVisible();
     expect(reportsApi.authenticatedReads).toBe(initialReads);
 
     await page.getByRole("button", { name: "بازه قبل" }).click();
-    await expect(rate).toContainText("۵۰٪");
+    await expect(page.getByRole("img", { name: "نرخ موفقیت ۵۰٪" })).toBeVisible();
     await today.click();
-    await expect(rate).toContainText("۸۰٪");
+    await expect(rate).toBeVisible();
     await expect(page.getByRole("button", { name: "هفتگی" })).toHaveAttribute(
       "aria-pressed",
       "true",
@@ -224,8 +215,8 @@ test.describe("Growth reports", () => {
     reportsApi.failure = null;
     await page.getByRole("button", { name: "تلاش دوباره" }).click();
     await expect(
-      page.getByRole("article", { name: "موفقیت این بازه" }),
-    ).toContainText("۸۰٪");
+      page.getByRole("img", { name: "نرخ موفقیت ۸۰٪" }),
+    ).toBeVisible();
 
     reportsApi.failure = 403;
     await page.getByRole("button", { name: "ماهانه" }).click();
@@ -254,9 +245,8 @@ test.describe("Growth reports", () => {
     await expect(
       page.getByText("در این بازه عادتی برای نمایش وجود ندارد."),
     ).toBeVisible();
-    await expect(
-      page.getByRole("article", { name: "عادت‌های فعال" }),
-    ).toContainText("۰ عادت");
+    const summary = page.getByRole("region", { name: "خلاصه عملکرد" });
+    await expect(summary.locator(".reports-mini-stat").nth(1)).toContainText("۰");
     await page.getByRole("button", { name: "روزانه" }).click();
     await expect(
       page.getByText("برای این بازه داده‌ای برای نمودار وجود ندارد."),
