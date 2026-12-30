@@ -61,7 +61,7 @@ export default function RegisterDetailsPage() {
       confirmPassword,
       termsAccepted: acceptTerms,
     })) {
-      form.reset();
+      // Keep credentials available to the password manager until navigation unmounts the form.
       if (registration.simulated) {
         navigate("/login", { replace: true, state: {
           registrationNotice: "حالت آزمایشی تمام شد؛ حساب کاربری واقعی ساخته نشد.",
@@ -122,7 +122,7 @@ export default function RegisterDetailsPage() {
                 id={usernameId}
                 label="شناسه کاربری"
                 placeholder="شناسه کاربری رو برای خودت بنویس"
-                autoComplete="username"
+                autoComplete="off"
                 dir="ltr"
                 spellCheck={false}
                 aria-describedby={`${usernameId}-hint`}
@@ -137,6 +137,15 @@ export default function RegisterDetailsPage() {
             </div>
 
             <div>
+              {/* The verified phone, not the public handle, is the sign-in identifier. */}
+              <input
+                type="tel"
+                name="mobile"
+                autoComplete="username"
+                value={registration.stage.mobile}
+                readOnly
+                hidden
+              />
               <PasswordInput
                 id={passwordId}
                 label="رمز عبور"
