@@ -92,6 +92,11 @@ export function ReportsPage() {
         <ReportControls
           query={query}
           report={report}
+          aiReport={ai.report}
+          aiLoading={ai.loading}
+          onRequestAnalysis={() => {
+            if (report) void ai.generate({ ...query, date: report.date });
+          }}
           onChange={handleQueryChange}
         />
 
