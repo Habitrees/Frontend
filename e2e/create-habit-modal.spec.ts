@@ -28,6 +28,7 @@ test.describe('Create habit modal', () => {
     };
 
     const dialog = await openCreateHabitModal(page);
+    await expect.poll(() => habitsApi.authorizedReads).toBeGreaterThan(0);
     const next = dialog.getByRole('button', { name: 'بعدی' });
     await dialog.getByRole('textbox', { name: 'نام عادت' }).fill('نوشیدن آب');
     await dialog.locator('.create-habit-date-field .create-habit-picker-trigger').click();
@@ -52,8 +53,9 @@ test.describe('Create habit modal', () => {
     await expect(card).toContainText('۰ از ۱۷ نوبت');
   });
 
-  test('دکمه‌های اصلی مودال کار می‌کنند', async ({ page }) => {
+  test('دکمه‌های اصلی مودال کار می‌کنند', async ({ page, habitsApi }) => {
     const dialog = await openCreateHabitModal(page);
+    await expect.poll(() => habitsApi.authorizedReads).toBeGreaterThan(0);
     const next = dialog.getByRole('button', { name: 'بعدی' });
     const previous = dialog.getByRole('button', { name: 'قبلی' });
 
@@ -87,8 +89,9 @@ test.describe('Create habit modal', () => {
     await expect(reopenedDialog).toHaveCount(0);
   });
 
-  test('مودال در موبایل، تبلت و دسکتاپ از محدوده صفحه بیرون نمی‌زند', async ({ page }) => {
+  test('مودال در موبایل، تبلت و دسکتاپ از محدوده صفحه بیرون نمی‌زند', async ({ page, habitsApi }) => {
     const dialog = await openCreateHabitModal(page);
+    await expect.poll(() => habitsApi.authorizedReads).toBeGreaterThan(0);
     const viewports = [
       { width: 360, height: 640 },
       { width: 390, height: 844 },
@@ -119,9 +122,20 @@ test.describe('Create habit modal', () => {
     }
   });
 
-  test('تقویم تاریخ و انتخاب‌گر ساعت همان‌جا باز می‌شوند و کامل دیده می‌شوند', async ({ page }) => {
+  test('تقویم تاریخ و انتخاب‌گر ساعت همان‌جا باز می‌شوند و کامل دیده می‌شوند', async ({ page, habitsApi }) => {
+    const viewports = [
+      { width: 360, height: 640 },
+      { width: 390, height: 844 },
+      { width: 768, height: 1024 },
+      { width: 1366, height: 900 },
+    ];
+
+    await page.setViewportSize(viewports[0]);
     const dialog = await openCreateHabitModal(page);
+    await expect.poll(() => habitsApi.authorizedReads).toBeGreaterThan(0);
     const content = dialog.locator('.create-habit-content');
+
+    await page.evaluate(async () => { await document.fonts.ready; });
 
     const expectPanelFitsContent = async (panelId: string) => {
       const panel = dialog.locator(`#${panelId}`);
@@ -144,13 +158,6 @@ test.describe('Create habit modal', () => {
       if (!panelBox || !contentBox) throw new Error('Picker geometry is missing.');
       expect(panelBox.width).toBeGreaterThanOrEqual(contentBox.width - 10);
     };
-
-    const viewports = [
-      { width: 360, height: 640 },
-      { width: 390, height: 844 },
-      { width: 768, height: 1024 },
-      { width: 1366, height: 900 },
-    ];
 
     for (const viewport of viewports) {
       await page.setViewportSize(viewport);

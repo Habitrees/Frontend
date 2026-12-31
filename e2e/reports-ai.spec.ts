@@ -1,4 +1,5 @@
 import { expect, growthReport, REPORT_TODAY, test } from "./fixtures/reports-api";
+import { mockAuthenticatedSession } from "./fixtures/auth-session";
 
 const AI_WEBHOOK = "https://habitree-n8n.liara.run/webhook/habitree-weekly-ai-report";
 
@@ -73,7 +74,7 @@ test.describe("Growth reports - AI and habit list interactions", () => {
     await page.getByRole("button", { name: "تولید تحلیل هوشمند" }).click();
     await expect(page.getByRole("status")).toContainText("در حال آماده‌سازی تحلیل هوشمند");
     await expect(page.getByRole("heading", { name: "تحلیل هوشمند عادت‌های تو" })).toHaveCount(0);
-    expect(aiRequests).toBe(1);
+    await expect.poll(() => aiRequests).toBe(1);
 
     releaseResponse();
     await expect(page.getByRole("heading", { name: "تحلیل هوشمند عادت‌های تو" })).toBeVisible();
@@ -125,6 +126,7 @@ test.describe("Growth reports - AI and habit list interactions", () => {
   });
 
 test("shows only five habits initially and expands/collapses the remaining habits", async ({ page }) => {
+  await mockAuthenticatedSession(page);
   await page.route("**/api/reports/growth/**", async (route) => {
     const url = new URL(route.request().url());
     const period = (url.searchParams.get("period") ?? "weekly") as "daily" | "weekly" | "monthly";
