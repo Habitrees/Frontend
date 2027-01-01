@@ -9,22 +9,18 @@ import { ReportHabitTable } from "./components/ReportHabitTable";
 import { ReportHighlights } from "./components/ReportHighlights";
 import { useGrowthReport } from "./hooks/useGrowthReport";
 import { useAIReport } from "./hooks/useAIReport";
-import type { ReportPeriod, ReportQuery } from "./types";
+import { supportsAIReportMode } from "./services/aiReport.service";
+import type { ReportQuery } from "./types";
 import "./reports.css";
-
-const periodLabels: Record<ReportPeriod, string> = {
-  daily: "روزانه",
-  weekly: "هفتگی",
-  monthly: "ماهانه",
-};
 
 export function ReportsPage() {
   const [query, setQuery] = useState<ReportQuery>(() => ({
-    period: "weekly",
+    period: "daily",
   }));
 
-  const { report, loading, error, reload } = useGrowthReport(query);
+  const { report, timezone, loading, error, reload } = useGrowthReport(query);
   const ai = useAIReport();
+  const analysisAvailable = supportsAIReportMode(query.period);
 
   // مرجع بخش نتیجه تحلیل هوشمند برای اسکرول خودکار
   const aiResultRef = useRef<HTMLDivElement>(null);
@@ -92,6 +88,14 @@ export function ReportsPage() {
         <ReportControls
           query={query}
           report={report}
+          timezone={timezone}
+          aiReport={ai.report}
+          aiLoading={ai.loading}
+          aiError={ai.error}
+          analysisAvailable={analysisAvailable}
+          onRequestAnalysis={() => report && analysisAvailable
+            ? ai.generate(query.period === "custom" ? query : { ...query, date: report.date })
+            : Promise.resolve(null)}
           onChange={handleQueryChange}
         />
 
@@ -118,13 +122,9 @@ export function ReportsPage() {
             {/* اطلاعات اصلی گزارش */}
             <ReportSummaryCards summary={report.summary} />
 
-            <ReportChart
-              points={report.chart}
-              summary={report.summary}
-              period={query.period}
-            />
+            <ReportChart key={`${report.startDate}:${report.endDate}`} report={report} />
 
-            <ReportHabitTable habits={report.habits} />
+            <ReportHabitTable key={`${report.startDate}:${report.endDate}`} report={report} />
 
             {/* بخش شروع تحلیل هوشمند */}
             <section
@@ -138,7 +138,7 @@ export function ReportsPage() {
 
                 <div>
                   <h2 id="ai-report-title">
-                    تحلیل هوشمند {periodLabels[query.period]}
+                    تحلیل هوشمند {query.period === "daily" ? "روزانه" : "این بازه"}
                   </h2>
 
                   <p>
@@ -151,12 +151,9 @@ export function ReportsPage() {
               <Button
                 className="reports-generate-button"
                 variant="secondary"
-                disabled={ai.loading || loading}
+                disabled={!analysisAvailable || ai.loading || loading}
                 onClick={() =>
-                  ai.generate({
-                    ...query,
-                    date: report.date,
-                  })
+                  void ai.generate(query.period === "custom" ? query : { ...query, date: report.date })
                 }
               >
                 <Sparkles size={16} aria-hidden="true" />
@@ -167,6 +164,10 @@ export function ReportsPage() {
                     ? "تولید دوباره تحلیل"
                     : "تولید تحلیل هوشمند"}
               </Button>
+
+              {!analysisAvailable && (
+                <p className="text-caption text-login-muted">تحلیل هوشمند بازه دلخواه پس از اتصال سرویس فعال می‌شود. گزارش آماری و PDF در دسترس هستند.</p>
+              )}
 
               {ai.error && (
                 <p role="alert" className="reports-ai-error">

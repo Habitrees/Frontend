@@ -1,283 +1,96 @@
-import { expect, REPORT_TODAY, test } from "./fixtures/reports-api";
+import { expect, test } from "./fixtures/reports-api";
+import { openReportCalendar, selectReportDate, selectReportRange } from "./fixtures/report-range-actions";
 
 test.describe("Growth reports", () => {
-  test("renders the server-confirmed summary and keeps AI analysis hidden until requested", async ({
-    page,
-    reportsApi,
-  }) => {
+  test("loads authenticated report statistics and per-habit performance", async ({ page, reportsApi }) => {
     await page.goto("/reports");
-    await expect(
-      page.getByRole("heading", { name: "گزارش رشد تو", level: 1 }),
-    ).toBeVisible();
-    await expect(page.locator("main h1")).toHaveCount(1);
-
     const summary = page.getByRole("region", { name: "خلاصه عملکرد" });
-    await expect(
-      summary.getByRole("img", { name: "نرخ موفقیت ۸۰٪" }),
-    ).toBeVisible();
-    const summaryStats = summary.locator(".reports-mini-stat");
-    await expect(summaryStats.nth(0)).toContainText("۴");
-    await expect(summaryStats.nth(1)).toContainText("۱");
-    await expect(summaryStats.nth(2)).toContainText("۳ روز");
-    await expect(summaryStats.nth(3)).toContainText("۷ روز");
-    await expect(
-      page
-        .getByRole("table", { name: "داده‌های نمودار عملکرد" })
-        .locator("tbody tr"),
-    ).toHaveCount(7);
+    await expect(summary.getByRole("img", { name: "نرخ موفقیت ۱۰۰٪" })).toBeVisible();
+    await expect(summary).toContainText("۳ روز");
+    await expect(summary).toContainText("۷ روز");
     const performance = page.getByRole("region", { name: "عملکرد هر عادت" });
-    await expect(
-      performance.getByRole("progressbar", {
-        name: "نرخ موفقیت مطالعه روزانه",
-      }),
-    ).toHaveAttribute("aria-valuenow", "80");
-    await expect(performance.getByText("۴ از ۶")).toBeVisible();
-    await expect(
-      page.getByRole("heading", { name: "تحلیل هوشمند عادت‌های تو" }),
-    ).toHaveCount(0);
-    await expect(page.getByRole("button", { name: "PDF" })).toBeDisabled();
-    const toolbar = await page
-      .getByRole("button", { name: "PDF" })
-      .boundingBox();
-    const periods = await page
-      .getByRole("group", { name: "نوع گزارش" })
-      .boundingBox();
-    expect(toolbar).not.toBeNull();
-    expect(periods).not.toBeNull();
-    expect(toolbar!.y + toolbar!.height).toBeLessThan(periods!.y);
-    const todayBox = await page
-      .getByRole("button", { name: "امروز", exact: true })
-      .boundingBox();
-    expect(todayBox).not.toBeNull();
-    expect(toolbar!.x).toBeGreaterThan(todayBox!.x);
-    await expect(
-      page.getByText(
-        "روند فعلی و بهترین روند بر اساس اطلاعات کلی عادت از سرور نمایش داده می‌شود.",
-      ),
-    ).toHaveCount(0);
-    await expect(
-      page.getByText(
-        "گزارش بر اساس داده‌های ثبت‌شده در بازه انتخابی نمایش داده می‌شود.",
-      ),
-    ).toHaveCount(0);
-    await expect(page.getByRole("button", { name: "CSV" })).toBeDisabled();
-    expect(reportsApi.queries).toContainEqual({ period: "weekly", date: null });
-    expect(reportsApi.authenticatedReads).toBeGreaterThan(0);
+    await expect(performance.getByRole("progressbar", { name: "نرخ موفقیت مطالعه روزانه" }))
+      .toHaveAttribute("aria-valuenow", "100");
+    await expect(performance.getByText("۱ از ۱")).toBeVisible();
+    expect(reportsApi.queries).toContainEqual({ period: "daily", date: null });
     expect(reportsApi.refreshes).toBeGreaterThan(0);
   });
 
-  test("navigates through backend-provided Jalali dates and changes period", async ({
-    page,
-    reportsApi,
-  }) => {
+  test("shows occurrence counts for a single day and daily rates for a longer range", async ({ page, reportsApi }) => {
     await page.goto("/reports");
-    const rate = page.getByRole("img", { name: "نرخ موفقیت ۸۰٪" });
-    await expect(rate).toBeVisible();
-    await expect(page.getByRole("button", { name: "بازه بعد" })).toBeDisabled();
-    await page.getByRole("button", { name: "بازه قبل" }).click();
-    await expect(page.getByRole("img", { name: "نرخ موفقیت ۵۰٪" })).toBeVisible();
-    expect(reportsApi.queries).toContainEqual({
-      period: "weekly",
-      date: "1405-09-04",
-    });
-    await page.getByRole("button", { name: "بازه بعد" }).click();
-    await expect(page.getByRole("img", { name: "نرخ موفقیت ۸۰٪" })).toBeVisible();
-    expect(reportsApi.queries).toContainEqual({
-      period: "weekly",
-      date: REPORT_TODAY,
-    });
-
-    const monthly = page.getByRole("button", { name: "ماهانه" });
-    await monthly.click();
-    await expect(monthly).toHaveAttribute("aria-pressed", "true");
-    await expect(
-      page
-        .getByRole("table", { name: "داده‌های نمودار عملکرد" })
-        .getByRole("rowheader", { name: "هفته ۱" }),
-    ).toHaveCount(1);
-    expect(reportsApi.queries).toContainEqual({
-      period: "monthly",
-      date: REPORT_TODAY,
-    });
-    await page.getByRole("button", { name: "روزانه" }).click();
     await expect(page.getByRole("img", { name: "نرخ موفقیت ۱۰۰٪" })).toBeVisible();
-    expect(reportsApi.queries).toContainEqual({
-      period: "daily",
-      date: REPORT_TODAY,
-    });
+    const daily = page.getByRole("table", { name: "داده‌های نمودار عملکرد" });
+    const completed = daily.getByRole("row").filter({ has: page.getByRole("rowheader", { name: "انجام‌شده", exact: true }) });
+    await expect(completed.getByRole("cell")).toHaveText("۱");
+
+    await selectReportRange(page, "۳ آذر ۱۴۰۵", "۱۱ آذر ۱۴۰۵");
+    const chart = page.getByRole("region", { name: "روند پایبندی عادت‌ها" });
+    await chart.getByText("جزئیات روزها", { exact: true }).click();
+    const rows = chart.getByRole("table").locator("tbody tr");
+    await expect(rows).toHaveCount(9);
+    await expect(rows.first().getByRole("cell").last()).toHaveText("۱۰۰٪");
+    await expect(rows.last().getByRole("cell").last()).toHaveText("۰٪");
+    expect(reportsApi.queries.at(-1)).toEqual({ period: null, date: null, start_date: "1405-09-03", end_date: "1405-09-11" });
   });
 
-  test("keeps Today clickable and does not reload the current period", async ({
-    page,
-    reportsApi,
-  }) => {
-    await page.goto("/reports");
-    const today = page.getByRole("button", { name: "امروز", exact: true });
-    const rate = page.getByRole("img", { name: "نرخ موفقیت ۸۰٪" });
-    await expect(rate).toBeVisible();
-    await expect(today).toBeEnabled();
-
-    const initialReads = reportsApi.authenticatedReads;
-    await today.click();
-    await expect(rate).toBeVisible();
-    expect(reportsApi.authenticatedReads).toBe(initialReads);
-
-    await page.getByRole("button", { name: "بازه قبل" }).click();
-    await expect(page.getByRole("img", { name: "نرخ موفقیت ۵۰٪" })).toBeVisible();
-    await today.click();
-    await expect(rate).toBeVisible();
-    await expect(page.getByRole("button", { name: "هفتگی" })).toHaveAttribute(
-      "aria-pressed",
-      "true",
-    );
-    await expect(today).toBeEnabled();
-    expect(reportsApi.queries.at(-1)).toEqual({ period: "weekly", date: null });
-
-    await page.getByRole("button", { name: "ماهانه" }).click();
-    await expect(page.getByRole("button", { name: "بازه قبل" })).toBeEnabled();
-    await page.getByRole("button", { name: "بازه قبل" }).click();
-    await expect
-      .poll(() => reportsApi.queries.at(-1))
-      .toEqual({ period: "monthly", date: "1405-08-11" });
-    await expect(page.getByRole("button", { name: "بازه بعد" })).toBeEnabled();
-    await today.click();
-    await expect
-      .poll(() => reportsApi.queries.at(-1))
-      .toEqual({ period: "monthly", date: null });
-    await expect(page.getByRole("button", { name: "ماهانه" })).toHaveAttribute(
-      "aria-pressed",
-      "true",
-    );
-    await expect(today).toBeEnabled();
-    await expect(page.getByRole("button", { name: "بازه قبل" })).toBeEnabled();
-    const currentReads = reportsApi.authenticatedReads;
-    await today.click();
-    expect(reportsApi.authenticatedReads).toBe(currentReads);
-  });
-
-  test("shows real chart details for weekly hover and daily keyboard focus", async ({
-    page,
-    reportsApi,
-  }) => {
-    await page.goto("/reports");
-    const saturday = page.getByRole("button", { name: /^شنبه/ });
-    await saturday.hover();
-
-    const tooltip = page.getByRole("tooltip");
-    await expect(tooltip).toBeVisible();
-    await expect(tooltip).toContainText("انجام‌شده");
-    await expect(tooltip).toContainText("مطالعه روزانه");
-    expect(reportsApi.queries).toContainEqual({
-      period: "daily",
-      date: "1405-09-07",
-    });
-
-    await page.getByRole("heading", { name: "گزارش رشد تو" }).hover();
-    await expect(tooltip).toHaveCount(0);
-    await saturday.hover();
-    await expect(tooltip).toContainText("مطالعه روزانه");
-    expect(
-      reportsApi.queries.filter(
-        (query) => query.period === "daily" && query.date === "1405-09-07",
-      ),
-    ).toHaveLength(1);
-
-    await page.getByRole("button", { name: "روزانه" }).click();
-    const habit = page.getByRole("button", {
-      name: "مطالعه روزانه",
-      exact: true,
-    });
-    await habit.focus();
-    await expect(tooltip).toContainText("مطالعه روزانه");
-    await page.keyboard.press("Escape");
-    await expect(tooltip).toHaveCount(0);
-
-    await page.getByRole("button", { name: "ماهانه" }).click();
-    const week = page.getByRole("button", { name: "هفته ۱", exact: true });
-    await week.hover();
-    await expect(tooltip).toContainText("هفته ۱");
-    await expect(tooltip).not.toContainText("مطالعه روزانه");
-  });
-
-  test("shows retry instead of invented or stale numbers on server error", async ({
-    page,
-    reportsApi,
-  }) => {
+  test("shows errors without stale data and supports retry", async ({ page, reportsApi }) => {
     reportsApi.failure = 500;
     await page.goto("/reports");
-    await expect(page.getByRole("alert")).toContainText(
-      "دریافت گزارش ناموفق بود",
-    );
-    await expect(
-      page.getByRole("region", { name: "خلاصه عملکرد" }),
-    ).toHaveCount(0);
-
+    await expect(page.getByRole("alert")).toContainText("دریافت گزارش ناموفق بود");
+    await expect(page.getByRole("region", { name: "خلاصه عملکرد" })).toHaveCount(0);
     reportsApi.failure = null;
     await page.getByRole("button", { name: "تلاش دوباره" }).click();
-    await expect(
-      page.getByRole("img", { name: "نرخ موفقیت ۸۰٪" }),
-    ).toBeVisible();
+    await expect(page.getByRole("img", { name: "نرخ موفقیت ۱۰۰٪" })).toBeVisible();
 
     reportsApi.failure = 403;
-    await page.getByRole("button", { name: "ماهانه" }).click();
-    await expect(page.getByRole("alert")).toContainText(
-      "دسترسی به گزارش مجاز نیست",
-    );
-    await expect(
-      page.getByRole("region", { name: "خلاصه عملکرد" }),
-    ).toHaveCount(0);
+    await selectReportRange(page, "۷ آذر ۱۴۰۵", "۱۰ آذر ۱۴۰۵");
+    await expect(page.getByRole("alert")).toContainText("دسترسی به گزارش مجاز نیست");
+    await expect(page.getByRole("region", { name: "خلاصه عملکرد" })).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "PDF", exact: true })).toBeDisabled();
   });
 
-  test("handles malformed and empty responses without fabricated report values", async ({
-    page,
-    reportsApi,
-  }) => {
+  test("rejects malformed responses and shows a genuine empty report", async ({ page, reportsApi }) => {
     reportsApi.failure = "invalid";
     await page.goto("/reports");
-    await expect(page.getByRole("alert")).toContainText(
-      "ساختار پاسخ گزارش معتبر نیست",
-    );
-    await expect(
-      page.getByRole("region", { name: "خلاصه عملکرد" }),
-    ).toHaveCount(0);
+    await expect(page.getByRole("alert")).toContainText("ساختار پاسخ گزارش معتبر نیست");
+    await expect(page.getByRole("region", { name: "خلاصه عملکرد" })).toHaveCount(0);
     reportsApi.failure = "empty";
     await page.getByRole("button", { name: "تلاش دوباره" }).click();
-    await expect(
-      page.getByText("در این بازه عادتی برای نمایش وجود ندارد."),
-    ).toBeVisible();
-    const summary = page.getByRole("region", { name: "خلاصه عملکرد" });
-    await expect(summary.locator(".reports-mini-stat").nth(1)).toContainText("۰");
-    await page.getByRole("button", { name: "روزانه" }).click();
-    await expect(
-      page.getByText("برای این بازه داده‌ای برای نمودار وجود ندارد."),
-    ).toBeVisible();
+    await expect(page.getByText("در این بازه عادتی برای نمایش وجود ندارد.")).toBeVisible();
+    await expect(page.getByRole("img", { name: "نرخ موفقیت ۰٪" })).toBeVisible();
+  });
+
+  test("opens the report from the shared navigation", async ({ page, reportsApi }) => {
+    await page.goto("/garden");
+    await page.getByRole("button", { name: "باز کردن منوی اصلی" }).click();
+    const menu = page.getByRole("navigation", { name: "منوی اصلی" });
+    await menu.getByRole("link", { name: "گزارش‌ها" }).click();
+    await expect(page).toHaveURL(/\/reports$/);
+    await expect(menu.getByRole("link", { name: "گزارش‌ها" })).toHaveAttribute("aria-current", "page");
+    await page.getByRole("button", { name: "بستن منوی اصلی" }).click();
+    await expect(page.getByRole("region", { name: "خلاصه عملکرد" })).toBeVisible();
+    expect(reportsApi.authenticatedReads).toBeGreaterThan(0);
   });
 
   for (const width of [320, 768, 1440]) {
-    test(`reuses the existing sidebar and keeps the reports responsive at ${width}px`, async ({
-      page,
-      reportsApi,
-    }) => {
+    test(`keeps reporting controls and details usable at ${width}px`, async ({ page, reportsApi }) => {
       await page.setViewportSize({ width, height: 900 });
-      await page.goto("/garden");
-      await page.getByRole("button", { name: "باز کردن منوی اصلی" }).click();
-      const menu = page.getByRole("navigation", { name: "منوی اصلی" });
-      await menu.getByRole("link", { name: "گزارش‌ها" }).click();
-      await expect(page).toHaveURL(/\/reports$/);
-      await expect(
-        menu.getByRole("link", { name: "گزارش‌ها" }),
-      ).toHaveAttribute("aria-current", "page");
-      await page.getByRole("button", { name: "بستن منوی اصلی" }).click();
-      await expect(
-        page.getByRole("heading", { name: "گزارش رشد تو" }),
-      ).toBeVisible();
-      await expect(
-        page.getByRole("region", { name: "خلاصه عملکرد" }),
-      ).toBeVisible();
-      expect(reportsApi.authenticatedReads).toBeGreaterThan(0);
-      expect(
-        await page.evaluate(() => document.documentElement.scrollWidth),
-      ).toBeLessThanOrEqual(width);
+      await page.goto("/reports");
+      await expect(page.getByRole("img", { name: "نرخ موفقیت ۱۰۰٪" })).toBeVisible();
+      const start = await openReportCalendar(page, "شروع");
+      await expect(start).toBeVisible();
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+      await start.getByRole("button", { name: "۷ آذر ۱۴۰۵", exact: true }).click();
+      const end = await openReportCalendar(page, "پایان");
+      await expect(end).toBeVisible();
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+      await selectReportDate(page, "پایان", "۱۰ آذر ۱۴۰۵");
+      await expect(page.getByRole("region", { name: "روند پایبندی عادت‌ها" })).toBeVisible();
+      await page.getByRole("button", { name: "جزئیات مطالعه روزانه", exact: true }).click();
+      const detail = page.getByRole("region", { name: "جزئیات مطالعه روزانه" });
+      await expect(detail.getByText("وضعیت روزها", { exact: true })).toBeVisible();
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+      expect(reportsApi.queries.at(-1)?.habit_id).toBe("3");
     });
   }
 });

@@ -1,10 +1,9 @@
 import { useState } from "react";
 import axios from "axios";
 
-import { api } from "../../../shared/api/axios";
-import { generateAIReport } from "../services/aiReport.service";
+import { getGrowthReportDto } from "../services/reports.service";
+import { generateAIReport, supportsAIReportMode } from "../services/aiReport.service";
 import type { AIReportResponse } from "../services/aiReport.service";
-import { growthReportSchema } from "../services/reportsDto";
 import type { ReportQuery } from "../types";
 
 export function useAIReport() {
@@ -14,38 +13,29 @@ export function useAIReport() {
   const [error, setError] = useState<string | null>(null);
 
   const generate = async (query: ReportQuery) => {
-    if (loading) return;
+    if (loading || !supportsAIReportMode(query.period)) return null;
 
     setLoading(true);
     setError(null);
     setReport(null);
 
     try {
-      // دریافت اطلاعات دوره انتخاب‌شده
-      const currentResponse = await api.get<unknown>("/reports/growth/", {
-        params: query,
-      });
-
-      const currentDto = growthReportSchema.parse(currentResponse.data);
-
+      const currentDto = await getGrowthReportDto(query);
       let previousCompletionRate: number | null = null;
 
-      // دریافت گزارش دوره قبل، متناسب با نوع گزارش
       try {
-        const previousResponse = await api.get<unknown>("/reports/growth/", {
-          params: {
-            period: query.period,
-            date: currentDto.range.previous_date,
-          },
-        });
-
-        const previousDto = growthReportSchema.parse(previousResponse.data);
-
-        if (previousDto.period === query.period) {
+        const range = currentDto.range;
+        const previousQuery: ReportQuery | null = query.period === "custom"
+          ? range.previous_start_date && range.previous_end_date
+            ? { period: "custom", start_date: range.previous_start_date, end_date: range.previous_end_date, habit_id: query.habit_id }
+            : null
+          : { period: query.period, date: range.previous_date, habit_id: query.habit_id };
+        if (previousQuery) {
+          const previousDto = await getGrowthReportDto(previousQuery);
           previousCompletionRate = previousDto.summary.success_rate;
         }
       } catch {
-        // نبود اطلاعات دوره قبل مانع تولید گزارش AI نیست.
+        // A missing comparison does not prevent generation for the selected range.
         previousCompletionRate = null;
       }
 
@@ -53,9 +43,8 @@ export function useAIReport() {
       const result = await generateAIReport(currentDto, previousCompletionRate);
 
       setReport(result.data);
+      return result.data;
     } catch (err: unknown) {
-      console.error("AI Report Error:", err);
-
       if (axios.isAxiosError(err)) {
         if (err.response?.status === 401) {
           setError("برای دریافت گزارش هوشمند دوباره وارد حساب کاربری شو.");
@@ -67,6 +56,7 @@ export function useAIReport() {
       } else {
         setError("تولید گزارش هوشمند با خطا مواجه شد.");
       }
+      return null;
     } finally {
       setLoading(false);
     }

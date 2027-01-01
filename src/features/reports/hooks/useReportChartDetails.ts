@@ -1,14 +1,14 @@
 import { useEffect, useState } from "react";
 import { getGrowthReport } from "../services/reports.service";
-import type { ReportChartPoint, ReportPeriod } from "../types";
+import type { ReportChartPoint, ReportMode } from "../types";
 
 export type ChartDayDetails =
   | { status: "loading" }
   | { status: "error" }
   | { status: "ready"; points: ReportChartPoint[] };
 
-export function useReportChartDetails(period: ReportPeriod, point: ReportChartPoint | undefined): ChartDayDetails | null {
-  const date = period === "weekly" ? point?.date : undefined;
+export function useReportChartDetails(period: ReportMode, point: ReportChartPoint | undefined): ChartDayDetails | null {
+  const date = period === "weekly" || period === "custom" ? point?.date : undefined;
   const [results, setResults] = useState<Record<string, ChartDayDetails>>({});
   const result = date ? results[date] : undefined;
 

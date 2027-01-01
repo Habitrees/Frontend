@@ -1,126 +1,128 @@
 # Growth Reports
 
-Growth Reports is Habitree's read-only reporting feature. It provides a Persian RTL interface for reviewing habit performance over daily, weekly and monthly periods. The feature is available at `/reports` through the application's existing sidebar and uses the Django REST API as the source of truth for growth statistics.
+Growth Reports is Habitree's read-only reporting feature. It provides a Persian RTL interface for reviewing historical habit performance over a selected Jalali date range, with general statistics and habit details on demand. The feature is available at `/reports` within the existing authenticated sidebar layout. Django is the source of truth for growth statistics.
 
 ## Getting started
 
-From the frontend repository, using the project's Node.js and npm environment:
+From the frontend repository:
 
 ```bash
 npm ci
 npm run dev
 ```
 
-Open `/reports` on the Vite development server (normally port 5173) after signing in. The shared API client uses `VITE_API_BASE_URL` (normally `/api`); the Vite development proxy forwards requests to the configured backend. Set `VITE_API_PROXY_TARGET` if a different backend environment is needed. The current default target is the Habitree API.
+Sign in and open `/reports`. The shared API client uses `VITE_API_BASE_URL` (normally `/api`); set `VITE_API_PROXY_TARGET` to select a backend environment. The default development proxy target is the Habitree API.
 
 ## Architecture
-
-The feature follows the existing feature-based architecture. Presentation, fetching, response validation, mapping and formatting are separated.
 
 ```mermaid
 flowchart LR
     UI[ReportsPage and components] --> Hooks[Report hooks]
-    Hooks --> Service[Reports service]
-    Service --> Client[Shared Axios client]
+    Hooks --> Service[Report service]
+    Service --> Client[Shared authenticated Axios]
     Client <-->|HTTP| API[Django REST API]
-    Service --> DTO[Zod schema and mapper]
+    Service --> DTO[Zod validation and mapper]
     DTO --> Hooks
+    Hooks --> AI[Existing n8n AI workflow]
+    UI --> PDF[PDF export]
 ```
 
 | Path | Responsibility |
 | --- | --- |
-| `src/features/reports/routes.tsx` | Defines the reports route registered within the shared sidebar layout in `src/app/router.tsx`. |
-| `src/features/reports/ReportsPage.tsx` | Owns the selected report query and renders loading, error and data states. |
-| `src/features/reports/components/` | Header, report controls, summary cards, chart, tooltip, habit table, ranking and informational sections. |
-| `src/features/reports/hooks/useGrowthReport.ts` | Loads reports when the query changes and manages retry, cancellation and errors. |
-| `src/features/reports/hooks/useReportChartDetails.ts` | Loads and caches daily chart details on demand for the weekly view. |
-| `src/features/reports/services/reports.service.ts` | Fetches growth reports using the shared authenticated Axios client. |
-| `src/features/reports/services/reportsDto.ts` | Defines and validates the API response with Zod. |
-| `src/features/reports/services/reportsMapper.ts` | Maps API fields into typed presentation models. |
-| `src/features/reports/types.ts` | Defines query, period, summary, chart point and habit performance models. |
-| `src/features/reports/utils/` | Jalali date labels and localized number, percentage and streak formatting. |
-| `src/features/reports/reports.css` | Responsive, feature-scoped styling using existing global design tokens. |
-| `e2e/reports.spec.ts`, `e2e/fixtures/reports-api.ts` | Browser scenarios and test-only HTTP fixtures. |
+| `src/features/reports/ReportsPage.tsx` | Selected report query, state, chart, summary, habits and AI results. |
+| `components/ReportControls.tsx` | Independent start/end date fields, automatic apply after end selection, Today and aggregate PDF export. |
+| `components/ReportRangePicker.tsx` | Report calendar for one historical endpoint, with independent month/year navigation. |
+| `components/downloadReport.tsx` | Client-side PDF generation using React PDF and embedded Vazirmatn fonts. |
+| `hooks/useGrowthReport.ts` | Query-specific loading, cancellation, error and retry states; a null query performs no read. |
+| `components/ReportChart.tsx` | General single-day occurrence bars and multi-day trend. |
+| `components/ReportHabitTable.tsx` | Per-habit interval statistics and one expandable detail panel with focus restoration. |
+| `components/ReportHabitContinuity.tsx` | Independently loaded status timeline with successful-occurrence segments; local status for single-day reports. |
+| `components/ReportHabitTrend.tsx` | Recharts line visualization, daily percentage, tooltip and expandable date-level details. |
+| `components/ReportAxisHint.tsx` | Visible axis titles with hover, focus and touch explanations. |
+| `utils/reportTrend.ts` | Display-only daily rates and successful-occurrence segments from API counts. |
+| `components/ReportChartTooltip.tsx` | Status counts and habit names from the already-loaded daily report. |
+| `hooks/useAIReport.ts` | On-demand AI generation using the selected report and previous-period comparison. |
+| `services/reports.service.ts` | Shared authenticated GET and response/query matching. |
+| `services/reportsDto.ts`, `services/reportsMapper.ts` | Zod validation and typed UI model mapping. |
+| `services/aiReport.service.ts` | Existing AI request mapping, mode availability and response validation. |
+| `types.ts`, `utils/reportQuery.ts`, `utils/reportDate.ts` | Report modes, query serialization, Jalali labels and civil-date arithmetic. |
+| `reports.css` | Scoped responsive styling with existing design tokens. |
+| Shared UI and date utilities | Existing Button, Jalali month helpers and design tokens are reused; the shared single-date picker is unchanged. |
 
-### Component interfaces
-
-| Component | Main inputs |
-| --- | --- |
-| `ReportControls` | `query: ReportQuery`, `report: GrowthReport \| null`, `onChange` callback. |
-| `ReportSummaryCards` | `summary: ReportSummary`. |
-| `ReportChart` | `points: ReportChartPoint[]`, `summary: ReportSummary`, `period: ReportPeriod`. |
-| `ReportChartTooltip` | Active chart point, optional chart-day details, position and identifier. |
-| `ReportHabitTable`, `ReportHighlights` | `habits: ReportHabit[]`. |
-| `ReportProgress`, `ReportStreak` | Typed progress values and accessible labels, or streak value and unit. |
+Paths without a `src/` prefix are relative to `src/features/reports/`. Controls receive a typed `ReportQuery` and a validated `GrowthReport`. Each calendar receives one endpoint, the current day and selection/close callbacks. Selecting a start date drafts it without a read and opens and focuses the end calendar automatically. Selecting a valid end date automatically applies both dates; to retain the existing end after changing the start, select the same end date again. No separate Apply button is needed. Today applies the current day immediately. Choosing a habit in the performance table opens its details below the table and leaves the general report visible.
 
 ## API integration
 
 | Method | Endpoint | Purpose |
 | --- | --- | --- |
-| GET | `/api/reports/growth/` | Retrieve aggregate statistics, chart points and per-habit performance. Also used for daily chart details. |
-| GET | `/api/auth/csrf/` | Obtain a CSRF token for session renewal through the shared client. |
-| POST | `/api/auth/token/refresh/` | Renew the access token through the shared authentication flow. |
+| GET | `/api/reports/growth/` | Summary, day-level chart points, per-habit performance and unfiltered habit options. |
+| GET | `/api/auth/csrf/` | Existing shared session renewal. |
+| POST | `/api/auth/token/refresh/` | Existing shared access-token renewal. |
 
-The report endpoint accepts these query parameters from the frontend:
+The growth endpoint accepts mutually exclusive query modes:
 
-| Parameter | Description |
+| Mode | Parameters |
 | --- | --- |
-| `period` | `daily`, `weekly` or `monthly` (default UI selection: `weekly`). |
-| `date` | Optional Jalali anchor date in `YYYY-MM-DD` format. Omit for the server's current local date. |
+| Preset | `period=daily\|weekly\|monthly`, optional Jalali `date=YYYY-MM-DD`. |
+| Custom | Both Jalali `start_date` and `end_date` (inclusive). Do not send `period` or `date`. |
 
-Example: `GET /api/reports/growth/?period=weekly&date=1405-09-11`.
+Examples:
+
+```http
+GET /api/reports/growth/?period=daily&date=1405-09-11
+GET /api/reports/growth/?start_date=1405-09-07&end_date=1405-09-10
+GET /api/reports/growth/?start_date=1405-09-07&end_date=1405-09-10&habit_id=3
+```
+
+The daily query is used automatically when both endpoints are the same day; otherwise the custom query is used. Weekly and monthly API modes remain supported by the backend but are not exposed as controls. The endpoint accepts optional positive integer `habit_id` in either mode. The general report never sends `habit_id`. Opening multi-day habit details sends `habit_id` for the same applied dates; closing them does not reload the general response. Single-day habit details use the already-loaded per-habit counts. The selected habit ID comes from the validated general response’s `habits` entries. A filtered response must match both the date query and selected habit.
+
+The custom interval must be ordered and at most 366 days (including both endpoints). Reports use historical dates up to today. Dates are transmitted in ASCII Jalali format regardless of locale; the picker selects Jalali date keys and uses shared civil-date conversion utilities for interval arithmetic.
 
 ### Response contract
 
 | Field | Usage |
 | --- | --- |
-| `period`, `date` | Confirm the requested period and anchor date. |
-| `range` | `start_date`, `end_date`, `timezone`, `previous_date` and `next_date` for range display and navigation. |
-| `summary` | Success rate; success, failure, pending and due counts; active, completed and total habit counts; current and best streaks. |
-| `chart` | Axis, series and points containing a key, label, success, failure and pending counts; weekly points can also contain a date. |
-| `habits` | Habit identity, status, counts, success rate, current and best streaks and streak unit. |
-| `filters`, `options` | Server-provided filtering metadata, validated by the DTO; additional habit filters are not exposed in the current UI. |
+| `period`, `date` | Custom response has `period: "custom"` and `date` equal to the inclusive end date; preset response retains the requested period and anchor. |
+| `range` | `start_date`, `end_date`, `timezone`, `previous_date`, `next_date`; custom adds `previous_start_date`, `previous_end_date`, `next_start_date`, `next_end_date`. |
+| `summary` | Server success rate, completed/failed/pending/due occurrences, active habits and streaks. |
+| `chart` | `habits`, `days` or `weeks` axis and chart points; custom mode supplies a daily point per inclusive date. |
+| `habits` | Habit identity, statuses, due/success/failure/pending counts, success rate and streak values/units. |
+| `filters`, `options` | The habit filter is validated against the request, and `options.habits` supplies the full authorized option list. |
 
-Streaks preserve the backend's day, week or month unit. The frontend maps the response to `GrowthReport`, `ReportSummary`, `ReportChartPoint` and `ReportHabit` without redefining backend success rates or streak calculations. Pending occurrences remain distinct from unsuccessful occurrences.
-
-For the API contract, refer to the [Habitree OpenAPI documentation](https://api.habitree.fpna.ir/api/docs/#/), the backend reporting service and `reportsDto.ts`. Keep the schema, mapper and test fixtures aligned with API changes.
-
-Authentication and token renewal use the shared Axios client; the feature does not introduce a separate token store. The backend is responsible for report access permissions. Invalid or failed responses produce an error state with retry, rather than fabricated values. Pending requests are cancelled when their query is no longer relevant.
+The implementation follows the [OpenAPI documentation](https://api.habitree.fpna.ir/api/docs/#/Reports/reports_growth_retrieve) and backend `reports/serializers.py` / `reports/services.py` on develop (commit `94c12e85884bd6df5ded18d1120aa80d5eec0ba2`). A response is displayed only when its period, requested dates and habit scope match. The frontend uses server summary rates and streaks unchanged. The overview derives each day’s percentage from validated outcome counts. The habit timeline connects consecutive successful scheduled occurrences for visualization only; it does not calculate the official streak or replace server statistics.
 
 ## Feature behavior
 
-- **Periods and navigation:** Weekly is selected initially. Users can switch between daily, weekly and monthly views, navigate using server-provided dates and return to the current period with Today. Today remains available in the current range without triggering another request. Forward navigation is limited to the current date.
-- **Summary:** Displays success rate, current streak, best streak and active habit count using backend values.
-- **Performance chart:** Daily reports group by habit, weekly reports by day and monthly reports by week. Hover, keyboard focus or touch exposes the counts for a chart point. Weekly tooltips retrieve habit names using the daily report endpoint for the selected date, and display them only if the daily counts match the weekly point. No additional report endpoint is needed. Monthly tooltips display aggregate counts, not individual habit names.
-- **Habit performance:** Displays each habit's success rate, completed versus due occurrences, and current and best streaks.
-- **Leading habits:** Displays up to five habits sorted by server-provided success rate, excluding habits with no resolved occurrences.
-- **UI and accessibility:** Reuses the existing sidebar and shared Button, with global design tokens and Persian typography. The layout adapts to mobile, tablet and desktop. The chart provides keyboard-accessible controls and a screen-reader data table; the habit table supports horizontal scrolling on narrow screens. Loading and error states use status and alert semantics.
+- **Date selection:** Today is the initial report. The start and end fields each open a single historical Jalali calendar with their own selected month and year. Month arrows move one month; month/year controls allow direct jumps. The interval may span months or years, up to 366 inclusive days. Dates in the future, reversed bounds and longer intervals are rejected before sending a request. A start-date selection opens and focuses the end calendar automatically without requesting statistics. Escape or closing the calendar allows the end to be selected later. Selecting an end date validates the complete new interval and applies it immediately if valid; invalid intervals remain drafts and send no request. Selecting the existing end again commits a changed start without a separate Apply button. Applying an unchanged successful query does not reload. The Today action immediately applies today's date and closes any previous habit details when the applied interval changes.
+- **Habit details:** Select a habit name in the performance table to open its panel below the table. Only one panel opens at a time; choosing it again or closing it restores focus to its trigger. General summary, chart, table, AI and PDF stay scoped to all habits. A single-day detail uses local counts; multi-day details use an independent request with their own loading/error/retry. Changing the applied interval closes the panel.
+- **Chart:** Single-day overview bars display successful, failed and pending occurrences. Multi-day overview displays only each day’s successful finalized percentage, with dates on the horizontal axis and percentages vertically. A monotone curve rounds the visual transitions between actual daily points without changing their values or connecting missing results. Pending and unscheduled days do not contribute to the denominator; days without finalized results have no percentage point. The habit detail uses a categorical timeline: completed, incomplete and pending on the vertical axis; scheduled dates on the horizontal calendar axis, with unscheduled dates left blank. Green segments connect consecutive successful scheduled occurrences across unscheduled days. Failed and pending occurrences interrupt the segment; pending does not count as failure. Multiple statuses on an exceptional day are shown separately. This is not the official strict/flexible streak, which remains server-sourced. Axis hints and expandable accessible tables expose exact date-level data.
+- **Streaks:** Django calculates current/best streaks over the habit's recorded history through today (not solely over the chosen date interval). The labels clarify their scope; range-specific success/failure/pending counts are taken directly from the report response.
+- **Summary:** The success count appears once in the overview; the success rate, active habits, current and best streaks remain server-sourced. The AI results and their existing ranking remain unchanged.
+- **AI:** For a single day, the existing n8n workflow receives the daily report payload with dates, general summary and all habit statistics. The preceding comparison also uses all habits; opening habit details does not reset or scope AI results. Custom analysis remains disabled by default pending confirmation of the AI workflow contract. After the workflow accepts `report_type: "custom"` and confirms the selected start/end dates in its response, set `VITE_ENABLE_CUSTOM_REPORT_AI=true` and rebuild/restart. The preceding comparison uses the backend-provided previous custom range. Daily analysis is never presented as analysis for a multi-day interval.
+- **PDF:** Daily export generates analysis if necessary; multi-day export includes statistics for the selected interval, with AI text only when the custom workflow is enabled and generation succeeds. PDF always uses the full applied interval and all habits, regardless of the opened habit details. While an uncommitted date change is present, export is disabled. If requested AI generation fails, a statistics-only PDF remains available. CSV is not exposed.
+- **Accessibility:** Semantic headings/tables, labeled date and habit controls, expandable habit details with focus restoration, focus restoration, Escape dismissal, visible focus, status and error feedback, and responsive layout. The trend chart and calendar are scoped to Reports; other feature calendars are unchanged.
 
 ## Testing
 
-From the frontend root:
-
 ```bash
-npx playwright install chromium
 npm run lint
 npm run build
-npm run test:e2e -- e2e/reports.spec.ts
-npx playwright show-report
+npm run test:e2e -- e2e/reports.spec.ts e2e/reports-range.spec.ts e2e/reports-ai.spec.ts e2e/report-trend.spec.ts
 ```
 
-The reports suite uses Playwright with controlled HTTP responses in `e2e/fixtures/reports-api.ts`. It covers:
-
-- Server-backed summary, chart, table and ranking; shared authentication and session renewal.
-- Period switching, date navigation and the Today action.
-- Chart details, caching and keyboard interaction.
-- Server errors, retry, access denial, malformed responses and empty data.
-- Shared sidebar routing and responsive layouts at 320, 768 and 1440 pixels.
-
-Fixtures are test-only and must not be imported by production source files. These scenarios do not require a live backend and do not verify database persistence or production API availability. The suite is intended to run with the existing frontend CI. Test execution and live API verification should be confirmed before merge; passing results are not asserted in this document.
+Playwright uses controlled API responses through the report-specific fixture in `e2e/fixtures/reports-api.ts`. Every report browser test explicitly requests the fixture; no real backend or AI call is needed. Core coverage includes authenticated statistics, daily and multi-day data, valid/invalid ranges, cross-year dates, per-habit query isolation and status semantics, independent retry, responsive access, unfiltered AI/PDF, and errors/empty states. Unit-level trend checks cover finalized rates and successful-occurrence segments. Tests avoid asserting decorative styling or exact SVG path geometry. Keep the custom AI flag off for the default suite; verify the live AI contract before enabling it.
 
 ## Integration notes
 
-- **AI:** Smart analysis and next-step suggestions are non-personalized demonstration content until the AI service is available. They do not consume or generate live report data.
-- **Export and reminders:** PDF, CSV and reminder controls are disabled until the corresponding backend services are available. Export generation and reminder persistence belong to the backend.
-- **Chart details:** A future API enhancement may include habit-level details directly in aggregate chart points, including monthly buckets, if needed. The current weekly tooltip uses the existing daily report API.
-- **Deployment:** The production gateway must serve the SPA route and forward API requests to Django with the project's authentication, cookie, CSRF and HTTPS configuration.
+- No authentication, router, session store or backend endpoints are replaced by this feature.
+- FS sections 6.6, 6.9 and the acceptance criteria call for progress/success statistics, current/best streaks and weekly/monthly reports; arbitrary date intervals cover these reporting periods and annual intervals within the API limit. Scheduled AI reporting and backend PDF/CSV delivery remain separate integration responsibilities.
+- The contract was checked against the provided Swagger and backend source. Authenticated live API and n8n custom-mode calls still require integration verification.
+- Tests, lint and build are not executed as part of this delivery; verify before merge.
+
+## Delivery checklist
+
+- Feature-based React/TypeScript, shared Button and Jalali utilities, existing design tokens, scoped styles and existing authenticated route reused.
+- Semantic sections, single page h1, native labels/buttons, keyboard focus, status labels and accessible chart tables reviewed in source.
+- Responsive layout rules and Playwright desktop/tablet/mobile coverage written; Recharts reuses the project’s existing dependency; visual and runtime checks remain pending.
+- Figma was not edited; the requested report controls and chart design intentionally supersede the previous layout. No authentication, shared calendar, other feature or route changes.
+- Report tests and documentation updated. Lint, build and tests not executed under the delivery rules.
