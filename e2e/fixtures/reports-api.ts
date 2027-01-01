@@ -124,13 +124,14 @@ interface ReportsApi {
   refreshes: number;
   failure: 403 | 500 | "invalid" | "empty" | null;
   mixedTimeline: boolean;
+  habitCount: number;
   habitFailure: 403 | 500 | null;
 }
 
 export const test = base.extend<{ reportsApi: ReportsApi }>({
   reportsApi: async ({ page }, provide) => {
     await page.clock.setFixedTime(new Date("2026-12-02T12:00:00Z"));
-    const api: ReportsApi = { queries: [], authenticatedReads: 0, refreshes: 0, failure: null, mixedTimeline: false, habitFailure: null };
+    const api: ReportsApi = { queries: [], authenticatedReads: 0, refreshes: 0, failure: null, mixedTimeline: false, habitCount: 1, habitFailure: null };
 
     await page.route((url) => url.pathname.startsWith("/api/"), async (route) => {
       const request = route.request();
@@ -188,6 +189,21 @@ export const test = base.extend<{ reportsApi: ReportsApi }>({
         result.habits.push(sport);
         result.summary = { ...result.summary, active_habits: 2, total_habits: 2 };
         if (result.period === "daily") result.chart.points.push({ key: "4", label: sport.title, success: 0, failure: 0, pending: 0 });
+      }
+      // Extra unplanned habits exercise the list without changing success totals.
+      if (api.habitCount > 1) {
+        const first = result.habits[0];
+        for (let index = 1; index < api.habitCount; index += 1) {
+          const habit = { ...first, id: index + 10, title: `عادت آزمایشی ${index + 1}`,
+            success_count: 0, failure_count: 0, pending_count: 0, due_count: 0, success_rate: 0,
+            current_streak: 0, best_streak: 0 };
+          result.habits.push(habit);
+          const { id, title, habit_kind, goal_type, period_type, visibility, challenge_status, participation_status } = habit;
+          result.options.habits.push({ id, title, habit_kind, goal_type, period_type, visibility, challenge_status, participation_status });
+          if (result.period === "daily") result.chart.points.push({ key: String(id), label: title, success: 0, failure: 0, pending: 0 });
+        }
+        result.summary.active_habits = result.habits.length;
+        result.summary.total_habits = result.habits.length;
       }
       if (habitId) {
         const selected = result.habits.find((habit) => String(habit.id) === habitId);

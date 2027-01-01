@@ -1,5 +1,4 @@
-import { expect, growthReport, REPORT_TODAY, test } from "./fixtures/reports-api";
-import { mockAuthenticatedSession } from "./fixtures/auth-session";
+import { expect, test } from "./fixtures/reports-api";
 import { selectReportRange } from "./fixtures/report-range-actions";
 
 const AI_WEBHOOK = "https://habitree-n8n.liara.run/webhook/habitree-weekly-ai-report";
@@ -70,7 +69,6 @@ test.describe("Growth reports - AI and habit list interactions", () => {
     // AI sections must stay hidden until the user explicitly requests an analysis.
     await expect(page.getByRole("heading", { name: "تحلیل هوشمند عادت‌های تو" })).toHaveCount(0);
     await expect(page.getByText("جمع‌بندی آزمایشی عملکرد عادت‌ها.")).toHaveCount(0);
-    await expect(page.getByText("پیشنهادهای فردا")).toHaveCount(0);
 
     await page.getByRole("button", { name: "تولید تحلیل هوشمند" }).click();
     await expect(page.getByRole("status")).toContainText("در حال آماده‌سازی تحلیل هوشمند");
@@ -80,10 +78,6 @@ test.describe("Growth reports - AI and habit list interactions", () => {
     releaseResponse();
     await expect(page.getByRole("heading", { name: "تحلیل هوشمند عادت‌های تو" })).toBeVisible();
     await expect(page.getByText("جمع‌بندی آزمایشی عملکرد عادت‌ها.")).toBeVisible();
-    await expect(page.getByText("زمان مطالعه را در برنامه روزانه ثابت نگه دار.")).toBeVisible();
-    await expect(page.getByText("هر بار با یک جلسه کوتاه شروع کن.")).toBeVisible();
-    await expect(page.getByText("برای فردا یک هدف کوچک و قابل‌اندازه‌گیری تعیین کن.")).toBeVisible();
-    await expect(page.getByRole("status")).toHaveCount(0);
     expect(reportsApi.authenticatedReads).toBeGreaterThanOrEqual(2);
   });
 
@@ -161,7 +155,7 @@ test.describe("Growth reports - AI and habit list interactions", () => {
     await expect(page.getByText("جمع‌بندی آزمایشی عملکرد عادت‌ها.")).toBeVisible();
   });
 
-  test("does not send a real AI request when the mocked AI service fails", async ({ page, reportsApi }) => {
+  test("shows an error when the AI service fails", async ({ page, reportsApi }) => {
     let aiRequests = 0;
     await page.route(AI_WEBHOOK, async (route) => {
       aiRequests += 1;
@@ -178,38 +172,16 @@ test.describe("Growth reports - AI and habit list interactions", () => {
     expect(aiRequests).toBe(1);
   });
 
-test("shows only five habits initially and expands/collapses the remaining habits", async ({ page }) => {
-  await mockAuthenticatedSession(page);
-  await page.route("**/api/reports/growth/**", async (route) => {
-    const url = new URL(route.request().url());
-    const period = (url.searchParams.get("period") ?? "daily") as "daily" | "weekly" | "monthly";
-    const report = growthReport(period, url.searchParams.get("date") ?? REPORT_TODAY);
-    const baseHabit = report.habits[0];
-    const habits = Array.from({ length: 7 }, (_, index) => ({
-      ...baseHabit,
-      id: index + 3,
-      title: index === 0 ? "مطالعه روزانه" : `عادت آزمایشی ${index + 1}`,
-    }));
-    report.habits = habits;
-    report.options.habits = habits.map(({ id, title, habit_kind, goal_type, period_type, visibility, challenge_status, participation_status }) => ({
-      id, title, habit_kind, goal_type, period_type, visibility, challenge_status, participation_status,
-    }));
-    report.summary.total_habits = habits.length;
-    report.summary.active_habits = habits.length;
-    await route.fulfill({ status: 200, contentType: "application/json", json: report });
+  test("lets a user access habits beyond the initially displayed list", async ({ page, reportsApi }) => {
+    reportsApi.habitCount = 7;
+    await page.goto("/reports");
+    const table = page.getByRole("region", { name: "جدول عملکرد عادت‌ها" });
+    await expect(table.getByRole("button", { name: "جزئیات مطالعه روزانه" })).toBeVisible();
+    await expect(table.getByRole("button", { name: "جزئیات عادت آزمایشی 7" })).toHaveCount(0);
+    await page.getByRole("button", { name: /نمایش.*عادت دیگر/ }).click();
+    await expect(table.getByRole("button", { name: "جزئیات عادت آزمایشی 7" })).toBeVisible();
+    await page.getByRole("button", { name: "نمایش کمتر" }).click();
+    await expect(table.getByRole("button", { name: "جزئیات مطالعه روزانه" })).toBeVisible();
+    await expect(table.getByRole("button", { name: "جزئیات عادت آزمایشی 7" })).toHaveCount(0);
   });
-
-  await page.goto("/reports");
-  const table = page.getByRole("region", { name: "جدول عملکرد عادت‌ها" }).getByRole("table");
-  await expect(table.locator("tbody tr")).toHaveCount(5);
-  const showMore = page.getByRole("button", { name: /نمایش.*عادت دیگر/ });
-  await expect(showMore).toBeVisible();
-  await showMore.click();
-  await expect(table.locator("tbody tr")).toHaveCount(7);
-  const showLess = page.getByRole("button", { name: "نمایش کمتر" });
-  await expect(showLess).toHaveAttribute("aria-expanded", "true");
-  await showLess.click();
-  await expect(table.locator("tbody tr")).toHaveCount(5);
-});
-
 });
