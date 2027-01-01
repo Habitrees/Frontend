@@ -1,3 +1,4 @@
+import { offerPasswordSave } from "../shared/utils/offerPasswordSave";
 import { useId } from "react";
 import { useForm, useWatch } from "react-hook-form";
 import { Navigate, useNavigate } from "react-router-dom";
@@ -53,6 +54,7 @@ export default function RegisterDetailsPage() {
   if (registration.stage.step === "phone") return <Navigate to="/register" replace />;
   if (registration.stage.step === "code") return <Navigate to="/register/verify-code" replace />;
 
+  const mobile = registration.stage.mobile;
   const submit = form.handleSubmit(async ({ fullName, username, password, confirmPassword, acceptTerms }) => {
     if (await registration.completeRegistration({
       fullName: fullName.trim(),
@@ -61,12 +63,13 @@ export default function RegisterDetailsPage() {
       confirmPassword,
       termsAccepted: acceptTerms,
     })) {
-      form.reset();
+      // Keep credentials available to the password manager until navigation unmounts the form.
       if (registration.simulated) {
         navigate("/login", { replace: true, state: {
           registrationNotice: "حالت آزمایشی تمام شد؛ حساب کاربری واقعی ساخته نشد.",
         } });
       } else {
+        void offerPasswordSave(mobile, password);
         navigate("/", { replace: true });
       }
     }
@@ -122,7 +125,7 @@ export default function RegisterDetailsPage() {
                 id={usernameId}
                 label="شناسه کاربری"
                 placeholder="شناسه کاربری رو برای خودت بنویس"
-                autoComplete="username"
+                autoComplete="off"
                 dir="ltr"
                 spellCheck={false}
                 aria-describedby={`${usernameId}-hint`}
@@ -137,6 +140,15 @@ export default function RegisterDetailsPage() {
             </div>
 
             <div>
+              {/* The verified phone, not the public handle, is the sign-in identifier. */}
+              <input
+                type="tel"
+                name="mobile"
+                autoComplete="username"
+                value={mobile}
+                readOnly
+                hidden
+              />
               <PasswordInput
                 id={passwordId}
                 label="رمز عبور"

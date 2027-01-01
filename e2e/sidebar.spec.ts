@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { mockAuthenticatedSession } from "./fixtures/auth-session";
 
 test.beforeEach(async ({ page }) => {
   // Navigation must also work when the backend is unavailable.
@@ -27,6 +28,7 @@ test("public and authentication pages omit the app menu", async ({ page }) => {
 test("desktop navigation keeps its state and marks the current page", async ({
   page,
 }) => {
+  await mockAuthenticatedSession(page);
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/garden");
   const menu = page.getByRole("navigation", { name: "منوی اصلی" });
@@ -48,6 +50,7 @@ for (const width of [320, 768]) {
   test(`drawer supports keyboard dismissal, resizing and navigation at ${width}px`, async ({
     page,
   }) => {
+    await mockAuthenticatedSession(page);
     await page.setViewportSize({ width, height: 768 });
     await page.goto("/my-habits");
     const trigger = page.getByRole("button", { name: "باز کردن منوی اصلی" });
@@ -151,6 +154,7 @@ test("restores the username from the refresh response", async ({ page }) => {
 test("keeps the logout action reachable on a short mobile screen", async ({
   page,
 }) => {
+  await mockAuthenticatedSession(page);
   await page.setViewportSize({ width: 320, height: 400 });
   await page.goto("/garden");
   await page.getByRole("button", { name: "باز کردن منوی اصلی" }).click();
