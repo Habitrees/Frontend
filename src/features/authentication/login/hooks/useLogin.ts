@@ -1,3 +1,4 @@
+import { offerPasswordSave } from "../../shared/utils/offerPasswordSave";
 import { useRef, useState } from "react";
 import type { FormEvent } from "react";
 import { useForm } from "react-hook-form";
@@ -37,10 +38,12 @@ export function useLogin(
       submitting.current = true;
       setState({ status: "loading" });
       try {
+        const mobile = normalizePhone(values.mobile);
         const result = await service.login(
-          { mobile: normalizePhone(values.mobile), password: values.password },
+          { mobile, password: values.password },
           { rememberMe: values.rememberMe }
         );
+        void offerPasswordSave(mobile, values.password);
         setSessionUsername(result.user.username);
         setState({ status: "success", result });
         // Leave credentials in the form until navigation unmounts it,

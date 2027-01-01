@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { mockAuthenticatedSession } from "./fixtures/auth-session";
 
 interface ApiGroupFixture {
   id: number;
@@ -58,6 +59,7 @@ function groupListFixture(): ApiGroupFixture[] {
 }
 
 async function mockGroupsApi(page: Page, initialGroups = groupListFixture()) {
+  await mockAuthenticatedSession(page);
   const serverGroups = structuredClone(initialGroups);
   const createRequests: CreateGroupPayload[] = [];
 

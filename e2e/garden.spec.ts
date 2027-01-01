@@ -1,4 +1,5 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
+import { mockAuthenticatedSession } from "./fixtures/auth-session";
 
 type ApiHabit = {
   id: number;
@@ -174,6 +175,7 @@ async function expectPickerBelowEditButton(
 test("Garden page: ویرایش باغچه، انتخاب عادت‌ها و نمایش ریسپانسیو", async ({
   page,
 }) => {
+  await mockAuthenticatedSession(page);
   await mockGardenApi(page);
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/garden");

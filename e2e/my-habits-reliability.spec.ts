@@ -20,9 +20,10 @@ test.describe('My Habits - reliability and security', () => {
     habitsApi.tokenRejected = true;
     habitsApi.refreshStatus = 401;
     await study.getByRole('button', { name: 'ثبت عملکرد امروز برای مطالعه' }).click();
-    await expect(page.getByRole('alert')).toContainText('نشست کاربری معتبر نیست یا منقضی شده است');
+    await expect(page).toHaveURL(/\/login$/);
+    await expect(page.locator('#login-mobile')).toBeVisible();
     await expect(page.getByRole('article')).toHaveCount(0);
-    await expect(page.getByRole('group', { name: 'نمایش عادت‌ها' }).getByRole('button', { name: /امروز/ })).toHaveText(/—/);
+    await expect(page.getByRole('group', { name: 'نمایش عادت‌ها' })).toHaveCount(0);
     expect(habitsApi.mutations).toHaveLength(1);
     expect(habitsApi.renewals).toHaveLength(2);
   });
