@@ -11,8 +11,8 @@ const plum = "#6e2948";
 const sage = "#2f6b55";
 const heading = { fontSize: 14, fontWeight: 700, color: plum, marginTop: 13, marginBottom: 6 };
 const row = { flexDirection: "row-reverse" as const, alignItems: "center" as const, justifyContent: "space-between" as const };
-const periods = { daily: "روزانه", weekly: "هفتگی", monthly: "ماهانه" };
-const next = { daily: "فردا", weekly: "هفته آینده", monthly: "ماه آینده" };
+const periods = { daily: "روزانه", weekly: "هفتگی", monthly: "ماهانه", custom: "بازه دلخواه" };
+const next = { daily: "فردا", weekly: "هفته آینده", monthly: "ماه آینده", custom: "بازه بعدی" };
 
 function suggestions(title: string, items?: string[]) {
   if (!items?.length) return null;
@@ -28,18 +28,18 @@ function suggestions(title: string, items?: string[]) {
   </>;
 }
 
-export async function downloadReport(report: GrowthReport, ai: AIReportResponse["data"]) {
+export async function downloadReport(report: GrowthReport, ai: AIReportResponse["data"] | null) {
   const s = report.summary;
-  const a = ai.overall_analysis;
+  const a = ai?.overall_analysis;
   const metrics = [
-    ["زنجیره فعلی", streak(s.currentStreak, s.currentStreakUnit)],
-    ["بهترین زنجیره", streak(s.bestStreak, s.bestStreakUnit)],
+    ["زنجیره فعلی تا امروز", streak(s.currentStreak, s.currentStreakUnit)],
+    ["بهترین زنجیره کل سابقه", streak(s.bestStreak, s.bestStreakUnit)],
     ["عادت فعال", num(s.activeHabits)],
     ["نوبت انجام‌شده", num(s.successCount)],
   ];
   const groups = [
-    { title: "عادت‌هایی که خوب پیش رفتند", list: ai.successful_habits, color: sage },
-    { title: "عادت‌هایی که نیاز به توجه دارند", list: ai.struggling_habits, color: plum },
+    { title: "عادت‌هایی که خوب پیش رفتند", list: ai?.successful_habits, color: sage },
+    { title: "عادت‌هایی که نیاز به توجه دارند", list: ai?.struggling_habits, color: plum },
   ];
   const rate = Math.max(0, Math.min(100, s.successRate));
   const blob = await pdf(
@@ -48,7 +48,7 @@ export async function downloadReport(report: GrowthReport, ai: AIReportResponse[
         fontFamily: "Vazir", direction: "rtl", textAlign: "right", fontSize: 11, lineHeight: 1.9, color: "#382e35" }}>
         <View fixed style={{ ...row, position: "absolute", top: 19, left: 36, right: 36,
           borderBottom: "1 solid #e6dedf", paddingBottom: 5, fontSize: 9, color: plum }}>
-          <Text>مسیر رشد تو    /    گزارش {periods[ai.report_type]}</Text>
+          <Text>مسیر رشد تو    /    گزارش {periods[report.period]}</Text>
           <Text style={{ fontWeight: 700, color: sage, fontSize: 12 }}>Habitree</Text>
         </View>
         <View style={{ ...row, backgroundColor: plum, color: "#ffffff", padding: 16, borderRadius: 12 }}>
@@ -76,6 +76,7 @@ export async function downloadReport(report: GrowthReport, ai: AIReportResponse[
             </View>
           ))}
         </View>
+        {ai ? <>
         <Text style={heading} minPresenceAhead={40}>تحلیل هوشمند عادت‌های تو</Text>
         {ai.weekly_progress?.analysis && <Text>{ai.weekly_progress.analysis}</Text>}
         {a?.summary && <Text style={{ marginTop: 4 }}>{a.summary}</Text>}
@@ -83,7 +84,7 @@ export async function downloadReport(report: GrowthReport, ai: AIReportResponse[
           <Text style={{ fontWeight: 700, color: plum }}>پیشنهاد کلی    </Text>{a.general_recommendation}
         </Text>}
         {suggestions("اقدام‌های پیشنهادی", a?.action_items)}
-        {suggestions(`پیشنهادهای ${next[ai.report_type]}`, a?.next_week_recommendations)}
+        {suggestions(`پیشنهادهای ${next[report.period]}`, a?.next_week_recommendations)}
         {groups.some(group => group.list?.length) && <Text break style={{ ...heading, marginTop: 0, fontSize: 18 }}>تحلیل و پیشنهاد برای هر عادت</Text>}
         {groups.map(({ title, list, color }) => list?.length ? <View key={title}>
           <Text style={{ ...heading, color }} minPresenceAhead={135}>{title}</Text>
@@ -97,6 +98,7 @@ export async function downloadReport(report: GrowthReport, ai: AIReportResponse[
               <Text key={j} style={{ color, marginTop: 3 }}><Text style={{ fontWeight: 700 }}>پیشنهاد    </Text>{tip}</Text> : null)}
           </View>)}
         </View> : null)}
+        </> : <Text style={heading}>گزارش آماری — بدون تحلیل هوشمند</Text>}
         {report.habits.length > 0 && <>
           <Text style={heading} minPresenceAhead={65}>عملکرد عادت‌ها</Text>
           {[["عادت", "موفقیت", "انجام‌شده", "ناموفق", "در انتظار", "زنجیره فعلی", "بهترین زنجیره"],
@@ -117,7 +119,9 @@ export async function downloadReport(report: GrowthReport, ai: AIReportResponse[
 
   const link = document.createElement("a");
   link.href = URL.createObjectURL(blob);
-  link.download = `Habitree-${ai.report_type}-${report.date}.pdf`;
+  link.download = report.period === "custom"
+    ? `Habitree-custom-${report.startDate}-${report.endDate}.pdf`
+    : `Habitree-${report.period}-${report.date}.pdf`;
   link.click();
   setTimeout(() => URL.revokeObjectURL(link.href), 60000);
 }

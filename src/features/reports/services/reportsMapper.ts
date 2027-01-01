@@ -14,11 +14,19 @@ export function mapGrowthReport(dto: GrowthReportDto): GrowthReport {
   const end = formatReportDate(range.end_date);
 
   return {
+    habitId: dto.filters.habit_id,
+    habitOptions: dto.options.habits.map(({ id, title, visibility }) => ({ id, title, visibility })),
+    period: dto.period,
     date: dto.date,
+    startDate: range.start_date,
     rangeLabel: start === end ? start : `${start} تا ${end}`,
     endDate: range.end_date,
     previousDate: range.previous_date,
     nextDate: range.next_date,
+    previousRange: range.previous_start_date && range.previous_end_date
+      ? { start_date: range.previous_start_date, end_date: range.previous_end_date } : undefined,
+    nextRange: range.next_start_date && range.next_end_date
+      ? { start_date: range.next_start_date, end_date: range.next_end_date } : undefined,
     timezone: range.timezone,
     summary: {
       successRate: summary.success_rate,
@@ -35,7 +43,7 @@ export function mapGrowthReport(dto: GrowthReportDto): GrowthReport {
     chart: dto.chart.points.map((point) => ({
       key: point.key,
       date: point.date,
-      label: point.label,
+      label: dto.period === "custom" && point.date ? formatReportDate(point.date) : point.label,
       completed: point.success,
       incomplete: point.failure,
       pending: point.pending,

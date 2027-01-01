@@ -1,115 +1,93 @@
 import { useId, useRef, useState } from "react";
-import type { ReportChartPoint, ReportPeriod, ReportSummary } from "../types";
+import type { GrowthReport, ReportChartPoint } from "../types";
 import { formatNumber } from "../utils/reportFormat";
+import { ReportAxisHint } from "./ReportAxisHint";
 import { ReportChartTooltip } from "./ReportChartTooltip";
-import { useReportChartDetails } from "../hooks/useReportChartDetails";
+import { ReportHabitTrend } from "./ReportHabitTrend";
 
-interface ReportChartProps {
-  points: ReportChartPoint[];
-  summary: ReportSummary;
-  period: ReportPeriod;
-}
+const series = [
+  { key: "completed", label: "انجام‌شده", className: "reports-completed" },
+  { key: "incomplete", label: "انجام‌نشده", className: "reports-incomplete" },
+  { key: "pending", label: "در انتظار", className: "reports-pending" },
+] as const;
 
-interface ActivePoint {
-  key: string;
-  left: number;
-}
+type Status = typeof series[number]["key"];
 
-export function ReportChart({ points, summary, period }: ReportChartProps) {
-  const maxValue = Math.max(1, ...points.flatMap(({ completed, incomplete }) => [completed, incomplete]));
-  const step = Math.max(1, Math.ceil(maxValue / 5));
-  const scale = step * 5;
-  const [active, setActive] = useState<ActivePoint | null>(null);
+type Counts = Record<Status, number>;
+
+function DailyChart({ counts, points }: { counts: Counts; points: ReportChartPoint[] }) {
+  const [active, setActive] = useState<{ key: Status; left: number } | null>(null);
   const plotRef = useRef<HTMLDivElement>(null);
   const tooltipId = useId();
-  const activePoint = points.find((point) => point.key === active?.key);
-  const details = useReportChartDetails(period, activePoint);
+  const max = Math.max(1, ...Object.values(counts));
+  const step = Math.max(1, Math.ceil(max / 4));
+  const scale = step * 4;
+  const activeSeries = series.find((item) => item.key === active?.key);
 
-  function showPoint(key: string, trigger: HTMLButtonElement) {
+  function show(key: Status, trigger: HTMLButtonElement) {
     const plot = plotRef.current?.getBoundingClientRect();
     if (!plot) return;
-    const column = trigger.getBoundingClientRect();
+    const bar = trigger.getBoundingClientRect();
     const tooltipWidth = Math.min(220, plot.width - 16);
-    const center = column.left + column.width / 2 - plot.left;
-    const left = Math.max(8, Math.min(center - tooltipWidth / 2, plot.width - tooltipWidth - 8));
-    setActive({ key, left });
+    setActive({ key, left: Math.max(8, Math.min(bar.left + bar.width / 2 - plot.left - tooltipWidth / 2, plot.width - tooltipWidth - 8)) });
   }
 
   return (
+    <>
+      <ReportAxisHint axis="vertical" label="محور عمودی: تعداد نوبت‌ها"
+        description="تعداد نوبت‌های هر وضعیت در روز انتخابی؛ عددها تعداد هستند، نه درصد." />
+      <div ref={plotRef} className="reports-chart-interactive reports-daily-chart" onMouseLeave={() => setActive(null)}
+        onKeyDown={(event) => { if (event.key === "Escape") setActive(null); }}>
+        <div className="reports-axis" aria-hidden="true">
+          {Array.from({ length: 5 }, (_, index) => <span key={index}>{formatNumber(scale - step * index)}</span>)}
+        </div>
+        <div className="reports-daily-bars">
+          {series.map(({ key, label, className }) => (
+            <button key={key} type="button" className="reports-bar-group" aria-label={`${label}، ${formatNumber(counts[key])} نوبت`}
+              aria-describedby={active?.key === key ? tooltipId : undefined}
+              onMouseEnter={(event) => show(key, event.currentTarget)} onFocus={(event) => show(key, event.currentTarget)}
+              onClick={(event) => show(key, event.currentTarget)} onBlur={() => setActive(null)}>
+              <span className="reports-bar-pair" aria-hidden="true">
+                <span className={`reports-bar ${className}`} style={{ height: `${counts[key] / scale * 100}%` }}>
+                  <span>{formatNumber(counts[key])}</span>
+                </span>
+              </span>
+              <span className="reports-bar-label">{label}</span>
+            </button>
+          ))}
+        </div>
+        {active && activeSeries && <ReportChartTooltip id={tooltipId} label={activeSeries.label} count={counts[active.key]}
+          points={points} status={active.key} left={active.left} />}
+      </div>
+      <ReportAxisHint axis="horizontal" label="محور افقی: وضعیت نوبت‌ها"
+        description="سه وضعیت نوبت‌ها در روز انتخابی: انجام‌شده، انجام‌نشده و در انتظار." />
+      <table className="sr-only">
+        <caption>داده‌های نمودار عملکرد</caption>
+        <thead><tr><th scope="col">وضعیت</th><th scope="col">تعداد نوبت</th></tr></thead>
+        <tbody>{series.map(({ key, label }) => <tr key={key}><th scope="row">{label}</th><td>{formatNumber(counts[key])}</td></tr>)}</tbody>
+      </table>
+    </>
+  );
+}
+
+export function ReportChart({ report }: { report: GrowthReport }) {
+  const singleDay = report.startDate === report.endDate;
+  const counts = { completed: report.summary.successCount, incomplete: report.summary.failureCount, pending: report.summary.pendingCount };
+  const empty = singleDay ? report.summary.dueCount === 0 : report.habits.length === 0;
+
+  return (
     <section className="reports-card reports-chart" aria-labelledby="report-chart-title">
-      <div className="reports-section-heading">
-        <h2 id="report-chart-title">روند عملکرد عادت‌ها</h2>
-        <span className="text-caption text-login-muted">{formatNumber(summary.successCount)} از {formatNumber(summary.dueCount)} نوبت</span>
+      <div className="reports-chart-heading">
+        <div className="reports-chart-heading-copy">
+          <h2 id="report-chart-title">{singleDay ? "وضعیت نوبت‌های روز انتخابی" : "روند پایبندی عادت‌ها"}</h2>
+          <p className="text-caption text-login-muted">{singleDay
+            ? "تعداد نوبت‌های هر وضعیت در روز انتخابی"
+            : "در هر روز چه درصدی از عادت‌ها انجام شده‌اند؟"}</p>
+        </div>
       </div>
-      <div className="reports-legend">
-        <span><i className="reports-completed" aria-hidden="true" /> انجام‌شده</span>
-        <span><i className="reports-incomplete" aria-hidden="true" /> انجام‌نشده</span>
-      </div>
-      {points.length === 0 ? (
-        <p className="reports-empty">برای این بازه داده‌ای برای نمودار وجود ندارد.</p>
-      ) : (
-        <>
-          <div
-            className="reports-chart-interactive"
-            ref={plotRef}
-            onMouseLeave={() => setActive(null)}
-            onKeyDown={(event) => {
-              if (event.key === "Escape") setActive(null);
-            }}
-          >
-            <div className="reports-chart-scroll" role="region" aria-label="نمودار میله‌ای عملکرد" tabIndex={0} onScroll={() => setActive(null)}>
-              <div className="reports-plot">
-                <div className="reports-axis" aria-hidden="true">
-                  {Array.from({ length: 6 }, (_, index) => <span key={index}>{formatNumber(scale - step * index)}</span>)}
-                </div>
-                <div className="reports-bars" style={{ gridTemplateColumns: `repeat(${points.length}, minmax(52px, 1fr))` }}>
-                  {points.map((point) => (
-                    <button
-                      type="button"
-                      className="reports-bar-group"
-                      key={point.key}
-                      aria-label={point.label}
-                      aria-describedby={active?.key === point.key ? tooltipId : undefined}
-                      onMouseEnter={(event) => showPoint(point.key, event.currentTarget)}
-                      onFocus={(event) => showPoint(point.key, event.currentTarget)}
-                      onBlur={() => setActive(null)}
-                      onClick={(event) => showPoint(point.key, event.currentTarget)}
-                    >
-                      <span className="reports-bar-pair" aria-hidden="true">
-                        <span className="reports-bar reports-completed" style={{ height: `${point.completed / scale * 100}%` }}>
-                          {point.completed > 0 && <span>{formatNumber(point.completed)}</span>}
-                        </span>
-                        <span className="reports-bar reports-incomplete" style={{ height: `${point.incomplete / scale * 100}%` }}>
-                          {point.incomplete > 0 && <span>{formatNumber(point.incomplete)}</span>}
-                        </span>
-                      </span>
-                      <span className="reports-bar-label">{point.label}</span>
-                    </button>
-                  ))}
-                </div>
-              </div>
-            </div>
-            {active && activePoint && (
-              <ReportChartTooltip id={tooltipId} point={activePoint} details={details} left={active.left} />
-            )}
-          </div>
-          <table className="sr-only">
-            <caption>داده‌های نمودار عملکرد</caption>
-            <thead><tr><th scope="col">زمان</th><th scope="col">انجام‌شده</th><th scope="col">انجام‌نشده</th><th scope="col">در انتظار</th></tr></thead>
-            <tbody>{points.map((point) => (
-              <tr key={point.key}>
-                <th scope="row">{point.label}</th>
-                <td>{formatNumber(point.completed)}</td>
-                <td>{formatNumber(point.incomplete)}</td>
-                <td>{formatNumber(point.pending)}</td>
-              </tr>
-            ))}</tbody>
-          </table>
-        </>
-      )}
-      <p className="mt-4 text-fine text-login-muted">
-        {formatNumber(summary.pendingCount)} نوبت در انتظار؛ نوبت‌های در انتظار در نرخ موفقیت و ستون انجام‌نشده لحاظ نشده‌اند.
-      </p>
+      {empty ? <p className="reports-empty">برای این بازه داده‌ای برای نمودار وجود ندارد.</p>
+        : singleDay ? <DailyChart counts={counts} points={report.chart} />
+        : <ReportHabitTrend points={report.chart} />}
     </section>
   );
 }

@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { reportRangeDays } from "../utils/reportDate";
 
 // Shape from reports/services.py in Habitrees/Backend (develop).
 // The OpenAPI schema exposes the nested values as untyped JSON fields.
@@ -40,7 +41,7 @@ const chartPointSchema = z.object({
 });
 
 export const growthReportSchema = z.object({
-  period,
+  period: z.enum(["daily", "weekly", "monthly", "custom"]),
   date,
   range: z.object({
     start_date: date,
@@ -48,6 +49,10 @@ export const growthReportSchema = z.object({
     timezone: z.string(),
     previous_date: date,
     next_date: date,
+    previous_start_date: date.optional(),
+    previous_end_date: date.optional(),
+    next_start_date: date.optional(),
+    next_end_date: date.optional(),
   }),
   filters: z.object({
     habit_id: id.nullable(),
@@ -88,6 +93,31 @@ export const growthReportSchema = z.object({
     streak_unit: streakUnit,
     success_rate: rate,
   })),
+}).superRefine((report, ctx) => {
+  if (report.period !== "custom") return;
+  const { range } = report;
+  if (report.date !== range.end_date || range.start_date > range.end_date ||
+      report.chart.axis !== "days" || !range.previous_start_date ||
+      !range.previous_end_date || !range.next_start_date || !range.next_end_date) {
+    ctx.addIssue({ code: "custom", message: "Invalid custom report range or navigation." });
+    return;
+  }
+
+  // Custom reports contain exactly one point for every inclusive calendar day,
+  // even when that day has no scheduled occurrences.
+  const dates = report.chart.points.map((point) => point.date);
+  let expectedDays: number;
+  try {
+    expectedDays = reportRangeDays(range.start_date, range.end_date);
+  } catch {
+    ctx.addIssue({ code: "custom", message: "Invalid Jalali report bounds." });
+    return;
+  }
+  if (dates.length !== expectedDays || dates[0] !== range.start_date ||
+      dates.at(-1) !== range.end_date ||
+      dates.some((date, index) => !date || (index > 0 && date <= (dates[index - 1] ?? "")))) {
+    ctx.addIssue({ code: "custom", message: "Missing or invalid daily chart points." });
+  }
 });
 
 export type GrowthReportDto = z.infer<typeof growthReportSchema>;

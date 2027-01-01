@@ -1,5 +1,5 @@
 import { BookOpen, CheckCircle2, Lightbulb, Sprout, Target, TriangleAlert } from "lucide-react";
-import type { ReportHabit, ReportPeriod } from "../types";
+import type { ReportHabit, ReportMode } from "../types";
 import type { AIReportResponse } from "../services/aiReport.service";
 import { formatNumber, formatPercent } from "../utils/reportFormat";
 import { ReportProgress } from "./ReportProgress";
@@ -7,13 +7,14 @@ import { ReportProgress } from "./ReportProgress";
 interface ReportHighlightsProps {
   habits: ReportHabit[];
   aiReport?: AIReportResponse["data"] | null;
-  period: ReportPeriod;
+  period: ReportMode;
 }
 
-const recommendationTitles: Record<ReportPeriod, string> = {
+const recommendationTitles: Record<ReportMode, string> = {
   daily: "پیشنهادهای فردا",
   weekly: "پیشنهادهای هفته آینده",
   monthly: "پیشنهادهای ماه آینده",
+  custom: "پیشنهادهای بازه بعدی",
 };
 
 export function ReportHighlights({ habits, aiReport = null, period }: ReportHighlightsProps) {

@@ -1,10 +1,24 @@
 export type ReportPeriod = "daily" | "weekly" | "monthly";
+export type ReportMode = ReportPeriod | "custom";
 export type StreakUnit = "day" | "week" | "month";
 
-export interface ReportQuery {
+export interface PresetReportQuery {
   period: ReportPeriod;
   date?: string;
+  habit_id?: number;
 }
+
+export interface ReportDateRange {
+  start_date: string;
+  end_date: string;
+}
+
+export interface CustomReportQuery extends ReportDateRange {
+  period: "custom";
+  habit_id?: number;
+}
+
+export type ReportQuery = PresetReportQuery | CustomReportQuery;
 
 export interface ReportSummary {
   successRate: number;
@@ -41,12 +55,24 @@ export interface ReportHabit {
   streakUnit: StreakUnit;
 }
 
+export interface ReportHabitOption {
+  id: number;
+  title: string;
+  visibility: "personal" | "group";
+}
+
 export interface GrowthReport {
+  habitId: number | null;
+  habitOptions: ReportHabitOption[];
+  period: ReportMode;
   date: string;
+  startDate: string;
   rangeLabel: string;
   endDate: string;
   previousDate: string;
   nextDate: string;
+  previousRange?: ReportDateRange;
+  nextRange?: ReportDateRange;
   timezone: string;
   summary: ReportSummary;
   chart: ReportChartPoint[];
