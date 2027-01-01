@@ -6,6 +6,8 @@ import {
   Sprout,
 } from "lucide-react";
 import { Input } from "../../../shared/components/Input";
+import { formatMonthDay, MonthDaySelector } from "../../../shared/components/MonthDaySelector";
+import { PlantBloomImage } from "../../../shared/components/PlantBloomImage";
 import { ChoiceGroup } from "../../../shared/components/ChoiceGroup";
 import { FormStepHeading } from "../../../shared/components/FormStepHeading";
 import { WeekdaySelector } from "../../../shared/components/WeekdaySelector";
@@ -18,7 +20,6 @@ import type {
   HabitPolarity,
   StreakMode,
 } from "../types";
-import { PlantIllustration } from "./PlantIllustration";
 import { plantLabels } from "./plantLabels";
 import { parseLocalizedNumber } from "../utils/parseLocalizedNumber";
 
@@ -395,7 +396,7 @@ function GoalStep({
         ? `${values.weekdays.length.toLocaleString("fa-IR")} روز در هفته`
         : values.monthDay.trim() &&
             Number.isInteger(parseLocalizedNumber(values.monthDay))
-          ? `روز ${parseLocalizedNumber(values.monthDay).toLocaleString("fa-IR")} هر ماه`
+          ? formatMonthDay(values.monthDay)
           : "روز انتخاب‌نشده هر ماه";
 
   return (
@@ -474,26 +475,13 @@ function GoalStep({
             {scheduleDescription} <span>·</span> {goalDescription}
           </p>
           {values.cadence === "monthly" ? (
-            <div className="create-habit-month-field">
-              <label htmlFor="create-habit-month-day">روز ماه</label>
-              <input
-                id="create-habit-month-day"
-                type="text"
-                inputMode="numeric"
-                placeholder="مثلاً ۵"
-                value={values.monthDay}
-                onChange={(event) =>
-                  onFieldChange("monthDay", event.target.value)
-                }
-                aria-invalid={Boolean(fieldErrors.monthDay)}
-                aria-describedby={
-                  fieldErrors.monthDay
-                    ? "create-habit-month-day-error"
-                    : undefined
-                }
-              />
-            </div>
-          ) : (
+            <MonthDaySelector
+              id="create-habit-month-day"
+              value={values.monthDay}
+              onChange={(value) => onFieldChange("monthDay", value)}
+              error={fieldErrors.monthDay}
+            />
+          ) : values.cadence === "weekly" ? (
             <>
               <WeekdaySelector
                 cadence={values.cadence}
@@ -504,12 +492,7 @@ function GoalStep({
                 <FieldError>{fieldErrors.weekdays}</FieldError>
               )}
             </>
-          )}
-          {fieldErrors.monthDay && (
-            <FieldError id="create-habit-month-day-error">
-              {fieldErrors.monthDay}
-            </FieldError>
-          )}
+          ) : null}
         </div>
       </div>
     </>
@@ -587,7 +570,7 @@ function PlantStep({
   fieldErrors,
   onFieldChange,
 }: CreateHabitStepContentProps) {
-  const plants: HabitPlant[] = ["pothos", "sansevieria", "orchid"];
+  const plants: HabitPlant[] = ["sansevieria", "pothos", "orchid"];
   const cadence = cadenceLabels[values.cadence];
   const measurement =
     values.goalType === "binary"
@@ -615,9 +598,10 @@ function PlantStep({
               className={`create-habit-plant-card${values.plant === plant ? " is-selected" : ""}`}
               onClick={() => onFieldChange("plant", plant)}
             >
-              <PlantIllustration
-                type={plant}
-                className="create-habit-plant-art"
+              <PlantBloomImage
+                plant={plant}
+                className="create-habit-plant-art object-contain"
+                aria-hidden="true"
               />
               <strong>{plantLabels[plant]}</strong>
               <span>
@@ -628,12 +612,13 @@ function PlantStep({
         </div>
         <Input
           id="create-habit-plant-name"
-          label="نام گیاه"
+          label="نام گل"
           value={values.plantName}
           onChange={(event) => onFieldChange("plantName", event.target.value)}
           error={fieldErrors.plantName}
           placeholder="مثلاً برگ آرامش"
           maxLength={40}
+          required
         />
         <section
           className="create-habit-summary"

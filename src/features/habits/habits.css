@@ -402,6 +402,12 @@
   background: color-mix(in srgb, var(--habits-soft) 45%, var(--input-surface));
   object-fit: contain;
 }
+:is(.habits-page, .group-habit-card) .habit-plant-image {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
 :is(.habits-page, .group-habit-card) .habit-scope {
   align-self: flex-start;
   padding: 1px 9px;

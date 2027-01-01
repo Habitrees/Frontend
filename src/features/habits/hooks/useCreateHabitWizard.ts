@@ -124,11 +124,11 @@ const goalSchema = z
     }
     if (value.cadence === "monthly") {
       const day = parseLocalizedNumber(value.monthDay);
-      if (!Number.isInteger(day) || day < 1 || day > 31) {
+      if (!Number.isInteger(day) || day < 1 || day > 30) {
         context.addIssue({
           code: "custom",
           path: ["monthDay"],
-          message: "روز ماه باید عددی بین ۱ تا ۳۱ باشد.",
+          message: "روز ماه باید بین ۱ تا ۲۹ باشد یا روز آخر ماه را انتخاب کن.",
         });
       }
     }
@@ -157,7 +157,8 @@ const plantSchema = z.object({
   plantName: z
     .string()
     .trim()
-    .max(40, "نام گیاه نمی‌تواند بیشتر از ۴۰ حرف داشته باشد.")
+    .min(1, "نام گل الزامی است.")
+    .max(40, "نام گل نمی‌تواند بیشتر از ۴۰ حرف داشته باشد.")
     .refine(
       (value) => value.length === 0 || value.length >= 2,
       "اگر نامی وارد می‌کنی، باید حداقل ۲ حرف داشته باشد.",
@@ -211,6 +212,11 @@ export function useCreateHabitWizard() {
     name: K,
     value: CreateHabitFormValues[K],
   ) => {
+    const cadence = name === "cadence" ? value as HabitCadence : undefined;
+    if (cadence) {
+      form.setValue("weekdays", cadence === "weekly" ? [6, 0, 1, 2, 3, 4, 5] : [], { shouldDirty: true });
+      form.setValue("monthDay", cadence === "monthly" ? form.getValues("monthDay") : "", { shouldDirty: true });
+    }
     form.setValue(name, value as never, {
       shouldDirty: true,
       shouldTouch: true,

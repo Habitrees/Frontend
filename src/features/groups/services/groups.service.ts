@@ -77,6 +77,22 @@ export async function undoGroupToday(group: GroupDto): Promise<GroupDto> {
   return getGroup(group.id);
 }
 
+export type GroupLogPayload =
+  | { binary_value: boolean }
+  | { numeric_value: string };
+
+export async function recordGroupLog(groupId: string | number, day: string, payload: GroupLogPayload): Promise<void> {
+  await api.put(`/groups/${encodeURIComponent(String(groupId))}/logs/${encodeURIComponent(day)}/`, payload);
+}
+
+export async function undoGroupLog(groupId: string | number, day: string): Promise<void> {
+  await api.delete(`/groups/${encodeURIComponent(String(groupId))}/logs/${encodeURIComponent(day)}/`);
+}
+
+export async function leaveGroup(groupId: string | number): Promise<void> {
+  await api.post(`/groups/${encodeURIComponent(String(groupId))}/leave/`);
+}
+
 export async function getGroup(groupId: number, signal?: AbortSignal): Promise<GroupDto> {
   const { data } = await api.get<unknown>(`/groups/${groupId}/`, { signal });
   return groupSchema.parse(data);

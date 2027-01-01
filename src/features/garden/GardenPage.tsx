@@ -2,7 +2,9 @@ import { useState } from "react";
 
 import { Button } from "../../shared/components/Button";
 
-import { GardenHeader, GardenIcon } from "./components/GardenLayout";
+import { GardenIcon } from "./components/GardenLayout";
+import { HabitsHeader } from "../habits/components/HabitsHeader";
+import "../habits/habits.css";
 
 import { GardenScene } from "./components/GardenScene";
 import { GardenHabitPicker } from "./components/GardenHabitPicker";
@@ -39,11 +41,11 @@ export default function GardenPage() {
   return (
     <div
       dir="rtl"
-      className="flex min-h-[100dvh] bg-[#fffcf9] font-sans text-[#392c31]"
+      className="habits-page flex min-h-[100dvh] bg-[#fffcf9] font-sans text-[#392c31]"
     >
-      <div className="min-w-0 flex-1 overflow-hidden">
+      <div className="application min-w-0 flex-1 overflow-hidden">
         {/* Top Header */}
-        <GardenHeader />
+        <HabitsHeader />
 
         <main
           id="main"

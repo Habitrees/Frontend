@@ -1,17 +1,25 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { Check, Ellipsis, Flame, Globe2, Layers, LockKeyhole, LogOut, Plus, UsersRound } from "lucide-react";
+import { CalendarDays, Check, Ellipsis, Flame, Globe2, Layers, LockKeyhole, LogOut, Plus, UsersRound } from "lucide-react";
 import { Button } from "../../shared/components/Button";
 import { NoticeToast } from "../../shared/components/NoticeToast";
+import { PlantBloomImage } from "../../shared/components/PlantBloomImage";
 import { api } from "../../shared/api/axios";
+import { celebrateHabitCompletion } from "../habits/utils/celebrateHabitCompletion";
 import { CreateGroupModal } from "../create-group/CreateGroupPage";
 import type { OnGroupCreated } from "../create-group/hooks/useCreateGroupWizard";
-import { localDateKey } from "../create-group/utils/jalaliDate";
-import { HabitsHeader, HabitsMobileNavigation } from "../habits/components/HabitsHeader";
+import { getJalaliParts, jalaliToDate, localDateKey } from "../create-group/utils/jalaliDate";
+import { isJalaliDate, parseDate } from "../habits/utils/jalaliDate";
+import {
+  HabitsHeader,
+  HabitsMobileNavigation,
+} from "../habits/components/HabitsHeader";
 import { HabitsWelcome } from "../habits/components/HabitsWelcome";
-import { PlantIllustration } from "../habits/components/PlantIllustration";
 import { SortDropdown } from "../habits/components/SortDropdown";
-import { groupDetailsPath, saveGroups, toggleGroupCheck, type GroupCardData } from "./data/mockGroups";
+import { nextDueDate } from "../habits/utils/nextDueDate";
+import type { ChallengeScheduleDto } from "../habits/services/challengesDto";
+import { groupDetailsPath, saveGroups, type GroupCardData } from "./data/mockGroups";
+import { leaveGroup, recordGroupLog, undoGroupLog } from "./services/groups.service";
 import "../habits/habits.css";
 import "./groups.css";
 
@@ -39,13 +47,35 @@ interface ApiGroup {
   visibility: "public" | "private";
   created_at: string;
   member_count: number;
+  start_date?: string;
+  my_role?: string;
+  today_goal?: {
+    goal_type: "time" | "count" | "binary";
+    target_value: string | null;
+    binary_success: boolean | null;
+  } | null;
   challenge: {
     title: string;
     description: string;
-    plant: string;
+    plant: string | { species?: string };
+    start_date?: string;
+    end_date?: string | null;
+    duration_days?: number | null;
+    period_type?: "daily" | "weekly" | "monthly";
+    schedule_rule?: ChallengeScheduleDto["schedule_rule"];
+    timezone?: string;
+    schedule?: ChallengeScheduleDto;
     completed_periods: number;
     total_periods: number;
     current_streak: number;
+    local_date?: string;
+    due_today?: boolean;
+    habit_status?: "active" | "completed" | "upcoming" | "expired";
+    goal?: {
+      goal_type: "time" | "count" | "binary";
+      target_value: string | null;
+      binary_success: boolean | null;
+    };
   };
 }
 
@@ -56,6 +86,28 @@ interface ApiGroupListResponse {
 
 function toGroupCard(group: ApiGroup): GroupCardData {
   const { challenge } = group;
+  const goal = group.today_goal ?? challenge.goal;
+  const schedule: ChallengeScheduleDto | undefined = challenge.schedule ?? (
+    challenge.period_type && challenge.start_date
+      ? {
+          period_type: challenge.period_type,
+          start_date: challenge.start_date,
+          end_date: challenge.end_date ?? null,
+          duration_days: challenge.duration_days ?? null,
+          timezone: challenge.timezone ?? "Asia/Tehran",
+          schedule_rule: challenge.schedule_rule ?? {},
+        }
+      : undefined
+  );
+  const rawPlant = typeof challenge.plant === "object" && challenge.plant !== null
+    ? challenge.plant.species
+    : challenge.plant;
+  const plantSpecies = String(rawPlant ?? "").trim().toLowerCase();
+  const plant = plantSpecies === "orchid" || plantSpecies === "lavender"
+    ? "orchid"
+    : plantSpecies === "sansevieria" || plantSpecies === "bluebell"
+      ? "sansevieria"
+      : "pothos";
   return {
     id: String(group.id),
     name: group.name,
@@ -64,10 +116,75 @@ function toGroupCard(group: ApiGroup): GroupCardData {
     createdAt: group.created_at,
     habitTitle: challenge.title || group.goal,
     habitDescription: challenge.description || group.description,
-    plant: challenge.plant === "orchid" || challenge.plant === "sansevieria" ? challenge.plant : "pothos",
+    plant,
     completed: challenge.completed_periods,
     total: challenge.total_periods > 0 ? challenge.total_periods : 1,
     streak: challenge.current_streak,
+    startDate: group.start_date ?? schedule?.start_date ?? challenge.start_date,
+    day: challenge.local_date,
+    goalType: goal?.goal_type,
+    goalTarget: goal?.target_value,
+    binarySuccess: goal?.binary_success,
+    role: group.my_role,
+    dueToday: challenge.due_today,
+    status: challenge.habit_status,
+    schedule,
+  };
+}
+
+function jalaliTodayKey(): string {
+  const parts = getJalaliParts(new Date());
+  return `${parts.year}-${String(parts.month).padStart(2, "0")}-${String(parts.day).padStart(2, "0")}`;
+}
+
+function isFutureStartDate(value?: string): boolean {
+  if (!value) return false;
+  const date = value.slice(0, 10);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return false;
+  const year = Number(date.slice(0, 4));
+  if (year < 1700 && isJalaliDate(date)) return parseDate(date) > parseDate(jalaliTodayKey());
+  return date > localDateKey(new Date());
+}
+
+function canCompleteToday(group: GroupCardData): boolean {
+  return !isFutureStartDate(group.startDate) && group.status !== "upcoming" && group.dueToday !== false;
+}
+
+function nextGroupOccurrence(group: GroupCardData) {
+  if (!group.schedule || canCompleteToday(group)) return null;
+  try {
+    // The list endpoint can omit local_date for older groups. The schedule still
+    // contains enough information to calculate the next occurrence, so use the
+    // current Jalali date as a safe fallback instead of showing a blank state.
+    return nextDueDate(group.schedule, group.day ?? jalaliTodayKey());
+  } catch {
+    return null;
+  }
+}
+
+function upcomingStart(value?: string): { daysAway: number; label: string } | null {
+  if (!value) return null;
+  const date = value.slice(0, 10);
+  const year = Number(date.slice(0, 4));
+  let daysAway: number;
+  let displayDate: Date;
+  if (year < 1700 && isJalaliDate(date)) {
+    daysAway = parseDate(date) - parseDate(jalaliTodayKey());
+    const [jy, jm, jd] = date.split("-").map(Number);
+    displayDate = jalaliToDate(jy, jm, jd);
+  } else {
+    const today = new Date(`${localDateKey(new Date())}T12:00:00`);
+    displayDate = new Date(`${date}T12:00:00`);
+    daysAway = Math.round((displayDate.getTime() - today.getTime()) / 86_400_000);
+  }
+  if (daysAway <= 0) return null;
+  return {
+    daysAway,
+    label: new Intl.DateTimeFormat("fa-IR-u-ca-persian", {
+      weekday: "long",
+      day: "numeric",
+      month: "long",
+    }).format(displayDate),
   };
 }
 
@@ -95,6 +212,8 @@ export function GroupsPage({ openCreateOnRoute = false }: { openCreateOnRoute?: 
   const [order, setOrder] = useState<keyof typeof groupOrders>("newest");
   const [createOpen, setCreateOpen] = useState(false);
   const [notice, setNotice] = useState<{ message: string } | null>(null);
+  const [busyGroupId, setBusyGroupId] = useState<string | null>(null);
+  const [actionError, setActionError] = useState<{ id: string; message: string } | null>(null);
   const clearNotice = useCallback(() => setNotice(null), []);
   const titleRef = useRef<HTMLHeadingElement>(null);
   const today = localDateKey(new Date());
@@ -108,8 +227,46 @@ export function GroupsPage({ openCreateOnRoute = false }: { openCreateOnRoute?: 
       .then(({ data }) => {
         if (!Array.isArray(data?.results)) throw new Error("پاسخ فهرست گروه‌ها از سرور معتبر نیست.");
         if (!active) return;
-        setGroups(data.results.map(toGroupCard));
+        const cards = data.results.map(toGroupCard);
+        setGroups(cards);
         setHasLoadedGroups(true);
+        void Promise.allSettled(data.results.map(async (item) => {
+          const { data: rawDetail } = await api.get<unknown>(`/groups/${item.id}/`);
+          const detail = rawDetail as Record<string, unknown>;
+          const rawChallenge = (detail.challenge ?? {}) as Record<string, unknown>;
+          const nestedSchedule = (rawChallenge.schedule ?? {}) as Record<string, unknown>;
+          const schedule = rawChallenge.schedule
+            ? nestedSchedule
+            : {
+                period_type: rawChallenge.period_type,
+                start_date: rawChallenge.start_date,
+                end_date: rawChallenge.end_date ?? null,
+                duration_days: rawChallenge.duration_days ?? null,
+                timezone: rawChallenge.timezone ?? "Asia/Tehran",
+                schedule_rule: rawChallenge.schedule_rule ?? {},
+              };
+          const goal = (detail.today_goal ?? rawChallenge.goal) as Record<string, unknown> | null;
+          return {
+            id: String(item.id),
+            startDate: typeof schedule.start_date === "string" ? schedule.start_date : undefined,
+            day: typeof rawChallenge.local_date === "string" ? rawChallenge.local_date : undefined,
+            schedule: schedule.period_type && typeof schedule.start_date === "string"
+              ? schedule as ChallengeScheduleDto
+              : undefined,
+            dueToday: typeof rawChallenge.due_today === "boolean" ? rawChallenge.due_today : undefined,
+            status: rawChallenge.habit_status as GroupCardData["status"],
+            goalType: goal?.goal_type as GroupCardData["goalType"],
+            goalTarget: typeof goal?.target_value === "string" ? goal.target_value : null,
+            binarySuccess: typeof goal?.binary_success === "boolean" ? goal.binary_success : null,
+          } satisfies Partial<GroupCardData> & { id: string };
+        })).then((results) => {
+          if (!active) return;
+          const enrichments = new Map(
+            results.flatMap((result) => result.status === "fulfilled" ? [[result.value.id, result.value] as const] : []),
+          );
+          if (!enrichments.size) return;
+          setGroups((current) => current.map((card) => ({ ...card, ...(enrichments.get(card.id) ?? {}) })));
+        });
       })
       .catch((error: unknown) => {
         if (active) setGroupsError(groupListError(error));
@@ -139,14 +296,52 @@ export function GroupsPage({ openCreateOnRoute = false }: { openCreateOnRoute?: 
     closeCreate();
   };
 
-  function toggleToday(id: string) {
-    setGroups((current) => current.map((group) => group.id === id ? toggleGroupCheck(group, today) : group));
+  async function toggleToday(id: string) {
+    const group = groups.find((item) => item.id === id);
+    if (!group || !canCompleteToday(group) || busyGroupId) return;
+    const day = group.day ?? jalaliTodayKey();
+    setBusyGroupId(id);
+    setActionError(null);
+    try {
+      if (group.checkedOn === today) {
+        await undoGroupLog(id, day);
+        setGroups((current) => current.map((item) => item.id === id
+          ? { ...item, checkedOn: undefined, completed: Math.max(0, item.completed - 1), streak: Math.max(0, item.streak - 1) }
+          : item));
+      } else {
+        const payload = group.goalType === "binary"
+          ? { binary_value: group.binarySuccess ?? true }
+          : group.goalTarget?.trim()
+            ? { numeric_value: group.goalTarget }
+            : null;
+        if (!payload) throw new Error("مقدار هدف امروز برای ثبت عملکرد این گروه در دسترس نیست.");
+        await recordGroupLog(id, day, payload);
+        setGroups((current) => current.map((item) => item.id === id
+          ? { ...item, checkedOn: today, completed: Math.min(item.total, item.completed + 1), streak: item.streak + 1 }
+          : item));
+        void celebrateHabitCompletion();
+      }
+    } catch (error) {
+      setActionError({ id, message: groupListError(error) });
+    } finally {
+      setBusyGroupId(null);
+    }
   }
 
-  function leaveGroup(group: GroupCardData) {
-    setGroups((current) => current.filter(({ id }) => id !== group.id));
-    setNotice({ message: `از گروه «${group.name}» خارج شدی.` });
-    titleRef.current?.focus({ preventScroll: true });
+  async function leaveGroupFromPage(group: GroupCardData) {
+    if (busyGroupId) return;
+    setBusyGroupId(group.id);
+    setActionError(null);
+    try {
+      await leaveGroup(group.id);
+      setGroups((current) => current.filter(({ id }) => id !== group.id));
+      setNotice({ message: `از گروه «${group.name}» خارج شدی.` });
+      titleRef.current?.focus({ preventScroll: true });
+    } catch (error) {
+      setActionError({ id: group.id, message: groupListError(error) });
+    } finally {
+      setBusyGroupId(null);
+    }
   }
 
   return (
@@ -180,7 +375,8 @@ export function GroupsPage({ openCreateOnRoute = false }: { openCreateOnRoute?: 
           <section className="habit-list" aria-label="فهرست گروه‌ها">
             {visibleGroups.map((group) => (
               <GroupCard key={group.id} group={group} checked={group.checkedOn === today}
-                onToggle={() => toggleToday(group.id)} onLeave={() => leaveGroup(group)} />
+                busy={busyGroupId === group.id} error={actionError?.id === group.id ? actionError.message : undefined}
+                onToggle={() => void toggleToday(group.id)} onLeave={() => void leaveGroupFromPage(group)} />
             ))}
             {loadingGroups && <p className="page-state" role="status">در حال دریافت گروه‌ها…</p>}
             {!loadingGroups && groupsError && <div className="page-state" role="alert"><p>{groupsError}</p><button type="button" onClick={() => { setLoadingGroups(true); setGroupsError(null); setReloadGroups((count) => count + 1); }}>تلاش دوباره</button></div>}
@@ -195,10 +391,13 @@ export function GroupsPage({ openCreateOnRoute = false }: { openCreateOnRoute?: 
   );
 }
 
-function GroupCard({ group, checked, onToggle, onLeave }: {
-  group: GroupCardData; checked: boolean; onToggle: () => void; onLeave: () => void;
+function GroupCard({ group, checked, busy, error, onToggle, onLeave }: {
+  group: GroupCardData; checked: boolean; busy: boolean; error?: string; onToggle: () => void; onLeave: () => void;
 }) {
   const progress = Math.round((group.completed / group.total) * 100);
+  const upcoming = upcomingStart(group.startDate);
+  const notDueToday = !upcoming && !canCompleteToday(group);
+  const nextOccurrence = !upcoming ? nextGroupOccurrence(group) : null;
   const [actionsOpen, setActionsOpen] = useState(false);
   const actionsRef = useRef<HTMLButtonElement>(null);
   const dialogRef = useRef<HTMLDialogElement>(null);
@@ -249,7 +448,9 @@ function GroupCard({ group, checked, onToggle, onLeave }: {
       </header>
       <div className="group-card-body">
         <div className="group-habit">
-          <div className="group-plant"><PlantIllustration type={group.plant} /></div>
+          <div className="group-plant">
+            <PlantBloomImage plant={group.plant} className="group-plant-image" aria-hidden="true" />
+          </div>
           <div>
             <h3>{group.habitTitle}</h3>
             {group.habitDescription && <p>{group.habitDescription}</p>}
@@ -257,11 +458,36 @@ function GroupCard({ group, checked, onToggle, onLeave }: {
           </div>
         </div>
         <div className="group-check-area">
-          <button type="button" className={`habit-check${checked ? " checked" : ""}`} aria-pressed={checked}
-            disabled={!checked && group.completed >= group.total} onClick={onToggle}>
-            <span className="habit-check-circle">{checked && <Check size={14} aria-hidden="true" />}</span>
-            {checked ? "انجام شد" : group.completed >= group.total ? "تکمیل شده" : "انجام امروز"}
-          </button>
+          {upcoming ? (
+            <span className="habit-check-unavailable flex flex-col items-center gap-1" role="status">
+              <span className="habit-upcoming">
+                <CalendarDays size={13} aria-hidden="true" />
+                <span>{upcoming.daysAway === 1 ? "فردا" : `${formatNumber(upcoming.daysAway)} روز تا موعد بعدی`}</span>
+              </span>
+              <span>نوبت بعد: {upcoming.label}</span>
+            </span>
+          ) : notDueToday ? (
+            group.completed >= group.total ? (
+              <span className="habit-check-unavailable" role="status">تکمیل شده</span>
+            ) : nextOccurrence ? (
+              <span className="habit-check-unavailable flex flex-col items-center gap-1" role="status">
+                <span className="habit-upcoming">
+                  <CalendarDays size={13} aria-hidden="true" />
+                  <span>{nextOccurrence.daysAway === 1 ? "فردا" : `${formatNumber(nextOccurrence.daysAway)} روز تا موعد بعدی`}</span>
+                </span>
+                <span>نوبت بعد: {nextOccurrence.label}</span>
+              </span>
+            ) : (
+              <span className="habit-check-unavailable" role="status">امروز نوبتی نیست</span>
+            )
+          ) : (
+            <button type="button" className={`habit-check${checked ? " checked" : ""}`} aria-pressed={checked}
+              aria-busy={busy} disabled={busy || (!checked && group.completed >= group.total)} onClick={onToggle}>
+              <span className="habit-check-circle">{checked && <Check size={14} aria-hidden="true" />}</span>
+              {busy ? "در حال ثبت…" : checked ? "انجام شد" : group.completed >= group.total ? "تکمیل شده" : "انجام امروز"}
+            </button>
+          )}
+          {error && <span className="text-xs font-semibold text-(--feedback-error)" role="alert">{error}</span>}
         </div>
         <div className="group-progress">
           <strong>{formatNumber(progress)}٪</strong>
@@ -277,9 +503,10 @@ function GroupCard({ group, checked, onToggle, onLeave }: {
         <div className="delete-actions">
           <Button variant="brand" className="delete-cancel" onClick={() => dialogRef.current?.close()}>انصراف</Button>
           <Button variant="brand" onClick={() => {
+            if (busy) return;
             dialogRef.current?.close();
             onLeave();
-          }}>خروج از گروه</Button>
+          }} disabled={busy}>{busy ? "در حال خروج…" : "خروج از گروه"}</Button>
         </div>
       </dialog>
     </article>

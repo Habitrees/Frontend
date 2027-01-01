@@ -35,13 +35,16 @@ export function validateStep(step: number, value: GroupFormValues): GroupFieldEr
     if (value.cadence === "weekly" && !value.weekdays.length) errors.weekdays = "حداقل یک روز هفته را انتخاب کن.";
     if (value.cadence === "monthly") {
       const day = parseLocalizedNumber(value.monthDay);
-      if (!Number.isInteger(day) || day < 1 || day > 31) errors.monthDay = "روز ماه باید عددی بین ۱ تا ۳۱ باشد.";
+      if (!Number.isInteger(day) || day < 1 || day > 30) errors.monthDay = "روز ماه باید بین ۱ تا ۲۹ باشد یا روز آخر ماه را انتخاب کن.";
     }
   } else if (step === 3) {
     if (value.reminderEnabled && !/^([01]\d|2[0-3]):[0-5]\d$/.test(value.reminderTime)) errors.reminderTime = "زمان یادآوری را به‌درستی انتخاب کن.";
-  } else if (value.plantName.trim() && value.plantName.trim().length < 2) {
-    errors.plantName = "نام گیاه باید حداقل ۲ حرف داشته باشد.";
-  } else if (value.plantName.length > 40) errors.plantName = "نام گیاه نمی‌تواند بیشتر از ۴۰ حرف باشد.";
+  } else {
+    const plantName = value.plantName.trim();
+    if (!plantName) errors.plantName = "نام گل الزامی است.";
+    else if (plantName.length < 2) errors.plantName = "نام گل باید حداقل ۲ حرف داشته باشد.";
+    else if (plantName.length > 40) errors.plantName = "نام گل نمی‌تواند بیشتر از ۴۰ حرف باشد.";
+  }
   return errors;
 }
 

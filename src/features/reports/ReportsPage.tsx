@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { LoaderCircle, Sparkles } from "lucide-react";
 import { Button } from "../../shared/components/Button";
-import { ReportsHeader } from "./components/ReportsHeader";
 import { ReportControls } from "./components/ReportControls";
 import { ReportSummaryCards } from "./components/ReportSummaryCards";
 import { ReportChart } from "./components/ReportChart";
@@ -64,8 +63,6 @@ export function ReportsPage() {
 
   return (
     <div className="reports-page" dir="rtl">
-      <ReportsHeader />
-
       <main className="reports-main">
         <section className="reports-hero" aria-labelledby="reports-page-title">
           <div className="reports-hero-copy">

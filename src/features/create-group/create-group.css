@@ -126,3 +126,29 @@
     font-size: 12px;
   }
 }
+
+.create-group-modal .create-group-plant-art {
+  width: 64px;
+  height: 64px;
+}
+
+.create-group-modal .create-group-plant-grid {
+  gap: 8px;
+}
+
+.create-group-modal .create-group-plant-card {
+  min-height: 112px;
+  padding: 8px;
+}
+
+@media (max-width: 700px) {
+  .create-group-modal .create-group-plant-art {
+    width: 56px;
+    height: 56px;
+  }
+
+  .create-group-modal .create-group-plant-card {
+    min-height: 102px;
+    padding: 6px;
+  }
+}

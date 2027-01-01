@@ -1,4 +1,5 @@
 import type { GroupPrivacy, PlantKind } from "../../create-group/types/createGroup.types";
+import type { ChallengeScheduleDto } from "../../habits/services/challengesDto";
 
 export interface GroupCardData {
   id: string;
@@ -13,6 +14,15 @@ export interface GroupCardData {
   total: number;
   streak: number;
   checkedOn?: string;
+  startDate?: string;
+  day?: string;
+  goalType?: "time" | "count" | "binary";
+  goalTarget?: string | null;
+  binarySuccess?: boolean | null;
+  role?: string;
+  dueToday?: boolean;
+  status?: "active" | "completed" | "upcoming" | "expired";
+  schedule?: ChallengeScheduleDto;
 }
 
 export const mockGroups: GroupCardData[] = [

@@ -162,9 +162,10 @@
   background: var(--habits-soft);
 }
 
-.group-plant svg {
+.group-plant-image {
   width: 36px;
   height: 36px;
+  object-fit: contain;
 }
 
 .group-check-area {

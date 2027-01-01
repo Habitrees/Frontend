@@ -2,8 +2,8 @@ import { useRef, useState } from "react";
 import { CalendarDays, Flame, Trash2 } from "lucide-react";
 import { motion, useIsPresent } from "motion/react";
 import { HabitCheckButton, HabitProgress } from "../../../shared/components/habit-progress/HabitProgress";
+import { PlantBloomImage } from "../../../shared/components/PlantBloomImage";
 import type { HabitCardData } from "../services/habitsMapper";
-import { PlantIllustration } from "./PlantIllustration";
 import { HabitCardHint } from "./HabitCardHint";
 import { decorativeAssets } from "./habitAssets";
 
@@ -104,7 +104,11 @@ export function HabitCard({
     >
       <div className="habit-identity">
         <HabitCardHint className="habit-plant" label="اطلاعات گیاه" content={plantLabel}>
-          <PlantIllustration type={habit.plant.species} />
+          <PlantBloomImage
+            plant={habit.plant.species}
+            className="habit-plant-image"
+            aria-hidden="true"
+          />
         </HabitCardHint>
         <div className="habit-identity-copy">
           {description ? (

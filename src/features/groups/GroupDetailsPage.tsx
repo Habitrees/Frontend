@@ -3,11 +3,10 @@ import axios from "axios";
 import { ArrowRight, MessageCircle, Users } from "lucide-react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
 
-import { SidebarToggle } from "../../app/layout/SidebarToggle";
 import { getSessionUsername, subscribeToSession } from "../../shared/api/axios";
-import logoSprout from "../../assets/73806.svg";
 
 import { HabitCard } from "../habits/components/HabitCard";
+import { HabitsHeader } from "../habits/components/HabitsHeader";
 import { celebrateHabitCompletion } from "../habits/utils/celebrateHabitCompletion";
 import "../habits/habits.css";
 
@@ -47,34 +46,6 @@ function errorMessage(error: unknown): string {
   return "دریافت اطلاعات گروه با خطا مواجه شد.";
 }
 
-function GroupHeader({ name }: { name: string }) {
-  return (
-    <header className="group-header">
-      <Link
-        to="/"
-        className="flex items-center gap-2 font-extrabold text-brand-dark"
-        aria-label="خانهٔ Habitree"
-      >
-        <span className="group-brand-mark">
-          <img src={logoSprout} alt="" className="size-6" />
-        </span>
-        <span lang="en">habitree</span>
-      </Link>
-
-      <div className="flex items-center gap-4 text-brand-dark">
-        <SidebarToggle />
-        <span
-          className="group-avatar"
-          role="img"
-          aria-label={name}
-        >
-          {name[0]}
-        </span>
-      </div>
-    </header>
-  );
-}
-
 export default function GroupDetailsPage() {
   const { groupId } = useParams();
   const numericGroupId = Number(groupId);
@@ -84,7 +55,8 @@ export default function GroupDetailsPage() {
 
   if (!validGroupId) {
     return (
-      <div className="group-details" dir="rtl" lang="fa">
+      <div className="habits-page group-details" dir="rtl" lang="fa">
+        <HabitsHeader />
         <main className="group-content">
           <Link to="/groups" className="group-back">
             <ArrowRight size={16} aria-hidden="true" />
@@ -210,8 +182,8 @@ function GroupDetails({ numericGroupId }: { numericGroupId: number }) {
       : null;
 
   return (
-    <div className="group-details" dir="rtl" lang="fa">
-      <GroupHeader name={sessionUsername || "کاربر"} />
+    <div className="habits-page group-details" dir="rtl" lang="fa">
+      <HabitsHeader />
 
       <main className="group-content">
         <Link to="/groups" className="group-back">

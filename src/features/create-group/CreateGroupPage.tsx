@@ -79,7 +79,7 @@ export function CreateGroupModal({ onClose, onCreated }: CreateGroupModalProps) 
       aria-labelledby="create-group-modal-title"
       tabIndex={-1}
       onKeyDown={handleKeyDown}
-      className="flex max-h-[min(88dvh,780px)] min-h-0 w-full max-w-[820px] flex-col gap-[10px] overflow-hidden rounded-[22px] bg-background p-[18px_22px_14px] shadow-2xl outline-none max-[700px]:max-h-[calc(100dvh-16px)] max-[700px]:max-w-[560px] max-[700px]:gap-[9px] max-[700px]:rounded-[18px] max-[700px]:p-[14px]"
+      className="flex max-h-[min(96dvh,1100px)] min-h-0 w-full max-w-[820px] flex-col gap-[10px] overflow-hidden rounded-[22px] bg-background p-[18px_22px_14px] shadow-2xl outline-none max-[700px]:max-h-[calc(100dvh-8px)] max-[700px]:max-w-[560px] max-[700px]:gap-[9px] max-[700px]:rounded-[18px] max-[700px]:p-[14px]"
     >
       <header className="flex min-h-[34px] shrink-0 items-center justify-between border-b border-(--habits-border) px-1 pb-2">
         <h1 id="create-group-modal-title" className="flex items-center gap-2 text-base font-extrabold text-(--habits-ink) sm:text-xl">

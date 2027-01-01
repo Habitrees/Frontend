@@ -36,7 +36,16 @@ export function useCreateGroupWizard(onCreated?: OnGroupCreated) {
   const [pendingInvitation, setPendingInvitation] = useState<PendingInvitation | null>(null);
   const update = useCallback(<K extends GroupFormField>(field: K, value: GroupFormValues[K]) => {
     if (pendingInvitation) return;
-    setValues((current) => ({ ...current, [field]: value }));
+    setValues((current) => {
+      if (field !== "cadence") return { ...current, [field]: value };
+      const cadence = value as GroupFormValues["cadence"];
+      return {
+        ...current,
+        cadence,
+        weekdays: cadence === "weekly" ? (current.weekdays.length ? current.weekdays : [0, 1, 2, 3, 4, 5, 6]) : [],
+        monthDay: cadence === "monthly" ? current.monthDay : "",
+      };
+    });
     setErrors((current) => { const next = { ...current }; delete next[field]; return next; });
     setFeedback(null);
   }, [pendingInvitation]);
